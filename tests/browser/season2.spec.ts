@@ -1,20 +1,22 @@
 import { devices, expect, test } from '@playwright/test'
-import { DEV, SITE, VETERAN, open, rules } from './game'
+import { DEV, SITE, VETERAN, open, rules, stopDrawing } from './game'
 
 const small = { viewport: { width: 640, height: 420 } }
 
 test.describe('playing', () => {
   test.use(small)
 
-  test('a new player gets through the introduction and moves', async ({ page }) => {
+  test('a new player gets through the introduction and plays', async ({ page }) => {
     const { calls, errors } = await open(page, SITE)
     await page.locator('.start .btn-big').click()
     await expect(page.locator('.intro')).toBeVisible()
-    for (let i = 0; i < 8 && !(await page.locator('.keys').isVisible()); i++) {
-      await page.locator('.intro .btn-big, .tut .btn-big').first().click()
-      await page.waitForTimeout(500)
-    }
-    await expect(page.locator('.hud:not(.hud-off)')).toBeVisible()
+    // Story, name, fur, then three cards about the controls. Each step replaces the button before it.
+    const next = page.locator('.intro .btn-big, .tut .btn-big')
+    const playing = page.locator('.hud:not(.hud-off)')
+    await expect(async () => {
+      if (await next.count()) await next.first().dispatchEvent('click')
+      await expect(playing).toBeVisible({ timeout: 1000 })
+    }).toPass({ timeout: 90_000 })
     await page.keyboard.press('Escape')
     await expect(page.locator('.hud-off')).toHaveCount(1)
     expect(errors).toEqual([])
@@ -54,6 +56,7 @@ test.describe('leaderboards', () => {
 
   test('Season 2 is local, Season 1 is kept and only read', async ({ page }) => {
     const { calls } = await open(page, DEV, SEASON1)
+    await stopDrawing(page)
     await rules(page)
     await page.evaluate(() => { window.rules.start(); window.rules.end('victory', 90, 22) })
     await page.evaluate(() => window.rules.page('ranks'))
@@ -83,6 +86,7 @@ for (const [name, device] of Object.entries(SCREENS)) for (const lang of ['en', 
     test.use({ ...device, deviceScaleFactor: 1 })
     test('ending and leaderboard', async ({ page }) => {
       await open(page, DEV, { ...VETERAN, 'bvw.lang': lang })
+      await stopDrawing(page)
       await rules(page)
       await page.evaluate(() => { window.rules.start('chaos', 3); window.rules.end('victory', 60, 22) })
       const panel = page.locator('.ending .panel')

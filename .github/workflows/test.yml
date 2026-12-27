@@ -31,7 +31,11 @@ jobs:
       - run: npm run build
 
   browser:
-    name: Browser
+    name: Browser ${{ matrix.part }}/3
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -44,10 +48,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:browser
+      - run: npm run test:browser -- --shard=${{ matrix.part }}/3
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: failed-screens
+          name: failed-screens-${{ matrix.part }}
           path: test-results
           retention-days: 7

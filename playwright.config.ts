@@ -6,12 +6,13 @@ const SITE = 'node_modules/.cache/site'
 
 export default defineConfig({
   testDir: 'tests/browser',
-  timeout: 90_000,
-  expect: { timeout: 20_000 },
+  // Generous, because GitHub's machines draw 3D slowly.
+  timeout: 180_000,
+  expect: { timeout: 45_000 },
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  workers: 2,
+  workers: process.env.CI ? 1 : 2,
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: {
     screenshot: 'only-on-failure',

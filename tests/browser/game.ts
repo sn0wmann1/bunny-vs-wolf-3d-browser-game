@@ -53,6 +53,14 @@ export async function rules(page: Page) {
   })
 }
 
+/** For tests about text and layout. Without a graphics card, drawing the island takes nearly all the time. */
+export async function stopDrawing(page: Page) {
+  if (process.env.SHOTS) return
+  await page.evaluate(() => {
+    for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'] as const) WebGL2RenderingContext.prototype[f] = () => {}
+  })
+}
+
 /** Enough history that no level-up or introduction interrupts. */
 export const VETERAN = {
   'bvw.intro': '1', 'bvw.tutorial': '1',
