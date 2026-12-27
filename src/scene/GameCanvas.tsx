@@ -15,12 +15,13 @@ import { Particles } from './Particles'
 import { PostFX } from './PostFX'
 import { QualityGovernor } from './QualityGovernor'
 import { ScreenOverlay } from './ScreenOverlay'
+import { Snowland } from './Snowland'
 import { Tabletop } from './Tabletop'
 
 const PRESET = {
-  high: { grass: 3600, shadow: 2048, ground: 2048 },
-  medium: { grass: 1900, shadow: 1536, ground: 1024 },
-  low: { grass: 900, shadow: 1024, ground: 1024 },
+  high: { grass: 3600, shadow: 2048, ground: 2048, flakes: 1100 },
+  medium: { grass: 1900, shadow: 1536, ground: 1024, flakes: 650 },
+  low: { grass: 900, shadow: 1024, ground: 1024, flakes: 350 },
 }
 
 function Ready() {
@@ -45,6 +46,7 @@ export function GameCanvas() {
         <Island textureSize={q.ground} />
         <Decor dense={quality !== 'low'} />
         <Grass count={q.grass} />
+        <Snowland flakes={q.flakes} />
         <Physics timeStep={1 / 60} paused={paused} gravity={[0, -18, 0]}>
           <StaticColliders />
           <Characters />

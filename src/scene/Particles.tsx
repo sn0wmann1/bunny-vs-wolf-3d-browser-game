@@ -34,8 +34,10 @@ class Pool {
   }
 }
 
-const DUST = ['#e9d3a4', '#d9bd86', '#f5e6c4']
-const LEAF = ['#8ed653', '#5fb233', '#c0ec74']
+const POWDER = ['#ffffff', '#dcebfa', '#c4dcf3']
+const winter = (colors: string[]) => () => (game().snowland ? POWDER : colors)
+const dust = winter(['#e9d3a4', '#d9bd86', '#f5e6c4'])
+const leaf = winter(['#8ed653', '#5fb233', '#c0ec74'])
 const CONFETTI = ['#ff5a5f', '#ffc93c', '#3aa6f0', '#58c98b', '#b28dff', '#ffffff']
 
 export function Particles() {
@@ -57,22 +59,26 @@ export function Particles() {
     }
     const offs = [
       bus.on('reset', () => { balls.items = []; stars.items = [] }),
+      bus.on('snowland', ({ on }) => {
+        ring(0, 0, 14, 1.1, on ? '#ffffff' : '#c0ec74')
+        balls.burst(0, 0, { n: 60, colors: on ? POWDER : leaf(), speed: 9, up: 12, size: 0.2, life: 1.5, g: 9, drag: 1.2, y: 1.2 })
+      }),
       bus.on('collect', ({ x, z, gold }) => {
         balls.burst(x, z, { n: 14, colors: gold ? ['#ffd23f', '#fff0a0'] : ['#ff8a2a', '#ffb061', '#5cb84a'], speed: 3.4, up: 6, size: 0.12, life: 0.7 })
         stars.burst(x, z, { n: gold ? 12 : 6, colors: ['#ffe45c', '#ffffff'], speed: 2.6, up: 5, size: 0.13, life: 0.8, g: 5 })
         ring(x, z, 1.5, 0.4, gold ? '#ffe45c' : '#ffd9a0')
       }),
-      bus.on('sprout', ({ x, z }) => balls.burst(x, z, { n: 8, colors: ['#7a4a2c', '#a5683d', ...LEAF], speed: 1.8, up: 4.5, size: 0.09, life: 0.5, y: 0.05 })),
-      bus.on('step', ({ x, z, scale }) => balls.burst(x, z, { n: scale > 1.2 ? 4 : 2, colors: DUST, speed: 0.8 * scale, up: 1.2, size: 0.12 * scale, life: 0.4, g: 1, drag: 4, y: 0.08, grow: 0.6 })),
-      bus.on('hop', ({ x, z }) => balls.burst(x, z, { n: 10, colors: DUST, speed: 2.4, up: 1.4, size: 0.15, life: 0.45, g: 1, drag: 4, y: 0.08, grow: 0.6 })),
+      bus.on('sprout', ({ x, z }) => balls.burst(x, z, { n: 8, colors: ['#7a4a2c', '#a5683d', ...leaf()], speed: 1.8, up: 4.5, size: 0.09, life: 0.5, y: 0.05 })),
+      bus.on('step', ({ x, z, scale }) => balls.burst(x, z, { n: scale > 1.2 ? 4 : 2, colors: dust(), speed: 0.8 * scale, up: 1.2, size: 0.12 * scale, life: 0.4, g: 1, drag: 4, y: 0.08, grow: 0.6 })),
+      bus.on('hop', ({ x, z }) => balls.burst(x, z, { n: 10, colors: dust(), speed: 2.4, up: 1.4, size: 0.15, life: 0.45, g: 1, drag: 4, y: 0.08, grow: 0.6 })),
       bus.on('dash', ({ x, z, dx, dz }) => {
-        balls.burst(x, z, { n: 18, colors: [...DUST, '#ffffff'], speed: 1.6, up: 2, size: 0.2, life: 0.5, g: 1, drag: 3, dx: -dx * 4, dz: -dz * 4, y: 0.2, grow: 0.6 })
+        balls.burst(x, z, { n: 18, colors: [...dust(), '#ffffff'], speed: 1.6, up: 2, size: 0.2, life: 0.5, g: 1, drag: 3, dx: -dx * 4, dz: -dz * 4, y: 0.2, grow: 0.6 })
       }),
       bus.on('kick', ({ x, z }) => ring(x, z, 3, 0.35, '#ffffff')),
-      bus.on('slamUp', ({ x, z }) => balls.burst(x, z, { n: 14, colors: DUST, speed: 3, up: 2, size: 0.25, life: 0.5, g: 1, drag: 3, y: 0.1, grow: 0.6 })),
+      bus.on('slamUp', ({ x, z }) => balls.burst(x, z, { n: 14, colors: dust(), speed: 3, up: 2, size: 0.25, life: 0.5, g: 1, drag: 3, y: 0.1, grow: 0.6 })),
       bus.on('slam', ({ x, z, radius }) => {
-        balls.burst(x, z, { n: 46, colors: [...DUST, '#ffffff'], speed: 17, up: 3.4, size: 0.2, life: 0.6, g: 5, drag: 4.2, spread: 1.2, y: 0.1, grow: 0.7 })
-        balls.burst(x, z, { n: 34, colors: ['#7a4a2c', '#a5683d', ...LEAF], speed: 7, up: 11, size: 0.18, life: 1.1, g: 20, spread: 1.4, y: 0.1 })
+        balls.burst(x, z, { n: 46, colors: [...dust(), '#ffffff'], speed: 17, up: 3.4, size: 0.2, life: 0.6, g: 5, drag: 4.2, spread: 1.2, y: 0.1, grow: 0.7 })
+        balls.burst(x, z, { n: 34, colors: ['#7a4a2c', '#a5683d', ...leaf()], speed: 7, up: 11, size: 0.18, life: 1.1, g: 20, spread: 1.4, y: 0.1 })
         ring(x, z, radius, 0.5, '#fff3b0')
         ring(x, z, radius * 0.65, 0.4, '#ffffff')
       }),
@@ -82,14 +88,14 @@ export function Particles() {
       }),
       bus.on('bonk', ({ x, z }) => {
         stars.burst(x, z, { n: 10, colors: ['#ffe45c', '#ffffff'], speed: 4, up: 6, size: 0.18, life: 0.8, y: 1 })
-        balls.burst(x, z, { n: 14, colors: LEAF, speed: 2.5, up: 5, size: 0.14, life: 1.1, g: 4, drag: 2, y: 1.6, spread: 1 })
+        balls.burst(x, z, { n: 14, colors: leaf(), speed: 2.5, up: 5, size: 0.14, life: 1.1, g: 4, drag: 2, y: 1.6, spread: 1 })
       }),
       bus.on('hurt', ({ x, z }) => balls.burst(x, z, { n: 14, colors: ['#ffffff', '#ffe9d6', '#ff8c9b'], speed: 3.5, up: 5, size: 0.13, life: 0.8, g: 7, drag: 2 })),
       bus.on('stage', ({ x, z, stage }) => {
         stars.burst(x, z, { n: 26, colors: ['#ffe45c', '#ffffff', '#ff9fae', '#8fd3ff'], speed: 5 + stage, up: 9, size: 0.2, life: 1.2, g: 8, y: 0.6 })
         ring(x, z, 4 + stage, 0.7, '#fff3b0')
       }),
-      bus.on('land', ({ x, z }) => balls.burst(x, z, { n: 12, colors: DUST, speed: 3, up: 1.3, size: 0.16, life: 0.45, g: 1, drag: 4, ring: true, y: 0.08, grow: 0.6 })),
+      bus.on('land', ({ x, z }) => balls.burst(x, z, { n: 12, colors: dust(), speed: 3, up: 1.3, size: 0.16, life: 0.45, g: 1, drag: 4, ring: true, y: 0.08, grow: 0.6 })),
       bus.on('finisher', ({ x, z }) => {
         stars.burst(x, z, { n: 40, colors: ['#ffe45c', '#ffffff', '#ff8a2a'], speed: 10, up: 13, size: 0.26, life: 1.4, g: 12, y: 1 })
         ring(x, z, 9, 0.8, '#ffffff')

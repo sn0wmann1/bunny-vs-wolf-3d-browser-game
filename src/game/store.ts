@@ -20,6 +20,8 @@ interface GameStore {
   muted: boolean
   inputMode: InputMode
   quality: Quality
+  /** The secret winter map. Looks only: the rules never change. */
+  snowland: boolean
   /** Stage-up banner; the id retriggers the CSS animation. */
   banner: { id: number; title: string; sub: string } | null
   set: (p: Partial<GameStore>) => void
@@ -49,6 +51,7 @@ export const useGame = create<GameStore>((set) => ({
   muted: read('bvw.muted') === '1',
   inputMode: coarse ? 'touch' : 'keyboard',
   quality: qualityLocked ? forced! : coarse ? 'medium' : 'high',
+  snowland: false,
   set,
 }))
 

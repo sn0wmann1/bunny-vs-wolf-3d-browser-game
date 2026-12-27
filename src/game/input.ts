@@ -106,7 +106,7 @@ export function installInput(): () => void {
   // Losing focus mid-chase would leave keys stuck and the bunny helpless.
   const onHide = () => { if (game().phase === 'playing') togglePause(); else input.clear() }
   const onVisibility = () => { if (document.hidden) onHide() }
-  const block = (e: Event) => { if (game().phase === 'playing' || e.type !== 'touchmove') e.preventDefault() }
+  const block = (e: Event) => { if (e.cancelable && (game().phase === 'playing' || e.type !== 'touchmove')) e.preventDefault() }
 
   addEventListener('keydown', onKeyDown)
   addEventListener('keyup', onKeyUp)

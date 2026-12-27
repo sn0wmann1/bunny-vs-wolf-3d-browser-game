@@ -1,8 +1,7 @@
 import { useMemo } from 'react'
-import * as THREE from 'three'
 import { TABLE_Y } from '../game/config'
 import { GeoBuilder, cyl, rbox, rock, sph, torus } from '../lib/geo'
-import { sceneryMaterial } from '../lib/materials'
+import { sceneryMaterial, snowyMaterial } from '../lib/materials'
 import { woodTexture } from '../lib/textures'
 
 /** Everyday desk objects at giant scale make the island read as miniature. */
@@ -63,13 +62,16 @@ export function Tabletop() {
     t.repeat.set(4, 4)
     return t
   }, [])
+  const wood = useMemo(() => snowyMaterial('table', { map, roughness: 0.55, color: '#ffe9d2' }, `
+    float drift = smoothstep(0.35, 0.75, snowNoise(vSnowP.xz * 0.16) * 0.65 + snowNoise(vSnowP.zx * 0.41 + 3.0) * 0.35);
+    vec3 frost = diffuseColor.rgb * vec3(0.55, 0.85, 1.35) + vec3(0.05, 0.09, 0.15);
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(frost, vec3(0.62, 0.76, 0.9), drift * 0.85), cover);`), [map])
   const geo = useMemo(props, [])
   const mat = useMemo(() => sceneryMaterial({ roughness: 0.5 }), [])
   return (
     <group position-y={TABLE_Y}>
-      <mesh rotation={[-Math.PI / 2, 0, 0.35]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0.35]} material={wood} receiveShadow>
         <planeGeometry args={[220, 220]} />
-        <meshStandardMaterial map={map} roughness={0.55} color={new THREE.Color('#ffe9d2')} />
       </mesh>
       <mesh geometry={geo} material={mat} castShadow receiveShadow />
     </group>

@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { OBSTACLES, outline, scatter, type Obstacle } from '../game/layout'
 import { GeoBuilder, cap, cone, cyl, rbox, rock, sph, torus } from '../lib/geo'
 import { rng } from '../lib/math'
-import { sceneryMaterial } from '../lib/materials'
+import { SNOW_GLSL, sceneryMaterial, snow } from '../lib/materials'
 import { G } from '../sim/state'
 
 const LEAVES = [['#3f9a3f', '#8ed653'], ['#4aa447', '#a4de5a'], ['#e88a3a', '#ffc65a']]
@@ -177,7 +177,7 @@ function buildScenery(dense: boolean) {
 const waterShader = {
   vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `
-    uniform float uTime; varying vec2 vP;
+    uniform float uTime; uniform vec2 uAt; varying vec2 vP; ${SNOW_GLSL}
     void main(){
       float r = length(vP);
       vec3 c = mix(vec3(0.07,0.42,0.62), vec3(0.25,0.72,0.80), smoothstep(0.4, 1.9, r));
@@ -186,6 +186,11 @@ const waterShader = {
       float ring = sin(r*14.0 - uTime*2.5);
       c += smoothstep(0.93, 1.0, ring) * 0.12;
       c += smoothstep(1.72, 1.8, r + sin(atan(vP.y,vP.x)*9.0 + uTime)*0.03) * 0.3;
+      // Frozen over: still, pale, with a few long cracks and a snowy rim.
+      vec3 ice = mix(vec3(0.42, 0.72, 0.88), vec3(0.72, 0.89, 0.97), snowNoise(vP * 1.4));
+      float crack = min(abs(vP.x + sin(vP.y * 2.3) * 0.25 - 0.2), abs(vP.y * 0.8 - vP.x * 0.5 + sin(vP.x * 3.1) * 0.18 + 0.35));
+      ice += smoothstep(0.03, 0.005, crack) * 0.3 + smoothstep(1.45, 1.8, r) * 0.25;
+      c = mix(c, ice, snowAt(uAt + vec2(vP.x, -vP.y)));
       gl_FragColor = vec4(c, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -194,7 +199,7 @@ const waterShader = {
 
 function Pond() {
   const p = OBSTACLES.find((o) => o.kind === 'pond')!
-  const uniforms = useMemo(() => ({ uTime: { value: 0 } }), [])
+  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uAt: { value: new THREE.Vector2(p.x, p.z) }, uSnow: snow.uSnow }), [p])
   useFrame((_, dt) => { uniforms.uTime.value += dt })
   return (
     <mesh position={[p.x, 0.06, p.z]} rotation-x={-Math.PI / 2}>
@@ -237,6 +242,9 @@ function Butterflies() {
     return g
   }, [])
   useFrame(() => {
+    // Too cold for butterflies.
+    ref.current!.scale.setScalar(Math.max(0.001, 1 - snow.mood))
+    ref.current!.visible = snow.mood < 1
     ref.current?.children.forEach((c, i) => {
       const t = G.time * 0.45 + i * 2.4
       const x = Math.sin(t) * (5 + i) + Math.sin(t * 2.3) * 1.4

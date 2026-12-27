@@ -126,6 +126,7 @@ function wire() {
   })
   bus.on('step', ({ scale }) => {
     noise({ dur: 0.07, f: 900 / scale, vol: 0.07 + scale * 0.05 })
+    if (game().snowland) noise({ dur: 0.1, f: 3000, type: 'bandpass', q: 0.7, vol: 0.09, attack: 0.02 })
     tone({ f: 190 / scale, to: 80 / scale, dur: 0.08, vol: 0.05 + scale * 0.06 })
   })
   bus.on('hop', () => tone({ f: 260, to: 720, dur: 0.18, type: 'triangle', vol: 0.2 }))
@@ -176,6 +177,12 @@ function wire() {
     ;[72, 76, 79, 84].forEach((n, i) => tone({ f: NOTE(n), dur: 1.6, type: 'triangle', vol: 0.12, at: 1.98 + i * 0.05 }))
   })
   bus.on('defeat', () => [67, 63, 60, 55].forEach((n, i) => tone({ f: NOTE(n), dur: 0.42, type: 'triangle', vol: 0.24, at: 0.25 + i * 0.26, vib: i === 3 ? 6 : undefined })))
+  bus.on('snowland', ({ on }) => {
+    // Glassy run up as winter arrives, back down as it melts.
+    const run = [76, 79, 83, 86, 88, 91, 95, 98]
+    ;(on ? run : run.toReversed()).forEach((n, i) => tone({ f: NOTE(n), dur: 0.9, vol: 0.12, at: i * 0.09 }))
+    noise({ dur: 2.2, f: on ? 500 : 2600, to: on ? 3200 : 400, type: 'bandpass', q: 0.8, vol: 0.22, attack: 0.6 })
+  })
   bus.on('ui', () => tone({ f: 620, to: 880, dur: 0.08, type: 'triangle', vol: 0.18 }))
 }
 
@@ -200,7 +207,7 @@ function startAmbience() {
   s.start()
   // Songbirds at random intervals.
   const chirp = () => {
-    if (!document.hidden && game().phase !== 'paused') {
+    if (!document.hidden && game().phase !== 'paused' && !game().snowland) {
       const base = 2300 + Math.random() * 1500
       const n = 2 + Math.floor(Math.random() * 4)
       for (let i = 0; i < n; i++) tone({ f: base * (1 + Math.random() * 0.15), to: base * (0.8 + Math.random() * 0.5), dur: 0.09, vol: 0.025, at: i * 0.12 })
@@ -229,6 +236,8 @@ function schedule() {
       const i = beat % 32
       if (i % 4 === 0) tone({ f: NOTE(chord[0]), dur: 0.35, type: 'triangle', vol: 0.4, at, out: music })
       if (i % 4 === 2) for (const n of chord.slice(1)) tone({ f: NOTE(n), dur: 0.13, type: 'triangle', vol: 0.1, at, out: music })
+      // Sleigh bells.
+      if (game().snowland) for (const f of [4100, 5300, 6700]) tone({ f, dur: 0.07, vol: i % 2 ? 0.02 : 0.05, at, out: music })
       const m = TUNE[i]
       if (m > 0) tone({ f: NOTE(chord[m] + 12), dur: 0.26, vol: 0.2, at, out: music })
       if ((danger > 0.65 || boss) && i % 2 === 0) tone({ f: NOTE(chord[0] - 12), dur: 0.16, type: 'sawtooth', vol: 0.1, at, out: music })

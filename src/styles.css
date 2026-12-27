@@ -327,3 +327,8 @@ dd { margin: 0; font: 22px/1.2 var(--display); }
 .panel li { margin-bottom: 8px; }
 .panel li b { font-weight: 700; }
 .panel li svg { width: 22px; vertical-align: -5px; }
+
+/* ---------- Secret map ---------- */
+.snow-toast { top: 38%; z-index: 3; pointer-events: none; }
+.snow-toast b { color: #dff3ff; font-size: clamp(44px, 9vw, 96px); }
+@media (orientation: portrait) { .snow-toast { top: 47%; } }

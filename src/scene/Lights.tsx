@@ -1,7 +1,15 @@
-import { useThree } from '@react-three/fiber'
-import { useEffect } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { snow } from '../lib/materials'
+
+const pair = (warm: string, cold: string) => [new THREE.Color(warm), new THREE.Color(cold)] as const
+const ROOM = pair('#8a5a37', '#8fb4d6')
+const HAZE = pair('#8f5f3b', '#a3c4e0')
+const SKY = pair('#dff0ff', '#e6f3ff')
+const BOUNCE = pair('#a88a4f', '#8fa9cc')
+const SUN = pair('#fff0d2', '#eaf2ff')
 
 /** Warm late-morning window light, cool sky fill and soft room reflections. */
 export function Lights({ shadowSize }: { shadowSize: number }) {
@@ -14,13 +22,24 @@ export function Lights({ shadowSize }: { shadowSize: number }) {
     scene.environmentIntensity = 0.32
     return () => { scene.environment = null; env.dispose(); pmrem.dispose() }
   }, [gl, scene])
+  const hemi = useRef<THREE.HemisphereLight>(null)
+  const sun = useRef<THREE.DirectionalLight>(null)
+  // The secret winter map swaps the warm room for cold, clear light.
+  useFrame(() => {
+    const k = snow.mood
+    ;(scene.background as THREE.Color | null)?.lerpColors(...ROOM, k)
+    ;(scene.fog as THREE.Fog | null)?.color.lerpColors(...HAZE, k)
+    hemi.current?.color.lerpColors(...SKY, k)
+    hemi.current?.groundColor.lerpColors(...BOUNCE, k)
+    if (sun.current) { sun.current.color.lerpColors(...SUN, k); sun.current.intensity = 2.9 - 0.5 * k }
+  })
   return (
     <>
       <color attach="background" args={['#8a5a37']} />
       <fog attach="fog" args={['#8f5f3b', 62, 120]} />
-      <hemisphereLight args={['#dff0ff', '#a88a4f', 1.25]} />
+      <hemisphereLight ref={hemi} args={['#dff0ff', '#a88a4f', 1.25]} />
       <directionalLight
-        key={shadowSize}
+        key={shadowSize} ref={sun}
         position={[-9, 24, 9]} intensity={2.9} color="#fff0d2" castShadow
         shadow-mapSize={[shadowSize, shadowSize]} shadow-bias={-0.0004} shadow-normalBias={0.04} shadow-radius={3}
         shadow-camera-left={-23} shadow-camera-right={23} shadow-camera-top={23} shadow-camera-bottom={-23}

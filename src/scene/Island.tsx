@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { outline } from '../game/layout'
 import { GeoBuilder, cap, rock } from '../lib/geo'
 import { rng } from '../lib/math'
-import { sceneryMaterial } from '../lib/materials'
+import { sceneryMaterial, snowyMaterial } from '../lib/materials'
 import { GROUND_SPAN, groundTexture } from '../lib/textures'
 
 const SEG = 128
@@ -120,14 +120,20 @@ export function Island({ textureSize }: { textureSize: number }) {
   const extras = useMemo(() => mergeGeometries([embedded(), drifters()]), [])
   const map = useMemo(() => groundTexture(textureSize), [textureSize])
   const mat = useMemo(() => sceneryMaterial(), [])
+  // The painted path and contact shadows live on as hollows in the snow.
+  const ground = useMemo(() => snowyMaterial('ground', { map, roughness: 0.95 }, `
+    float lum = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
+    float path = smoothstep(0.0, 0.25, diffuseColor.r - diffuseColor.g + 0.05);
+    vec3 s = mix(vec3(0.27, 0.42, 0.64), vec3(0.58, 0.73, 0.89), smoothstep(0.08, 0.42, lum));
+    s = mix(s, vec3(0.44, 0.59, 0.80), path * 0.75);
+    s += (snowNoise(vSnowP.xz * 0.6) - 0.5) * 0.07;
+    diffuseColor.rgb = mix(diffuseColor.rgb, s, cover);`), [map])
+  const soil = useMemo(() => snowyMaterial('soil', { vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }, `
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.7, 0.88, 1.15) + vec3(0.03, 0.05, 0.08), cover);`), [])
   return (
     <group>
-      <mesh geometry={cap3d} receiveShadow castShadow>
-        <meshStandardMaterial map={map} roughness={0.95} />
-      </mesh>
-      <mesh geometry={under} receiveShadow castShadow>
-        <meshStandardMaterial vertexColors roughness={0.95} side={THREE.DoubleSide} />
-      </mesh>
+      <mesh geometry={cap3d} material={ground} receiveShadow castShadow />
+      <mesh geometry={under} material={soil} receiveShadow castShadow />
       <mesh geometry={extras} material={mat} castShadow receiveShadow />
     </group>
   )

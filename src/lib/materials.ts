@@ -7,6 +7,40 @@ export const wind = {
   uPushB: { value: new THREE.Vector3() },
 }
 
+/** The secret winter map: `uSnow` is how far the snow front has spread, in metres. */
+export const snow = { uSnow: { value: 0 }, mood: 0 }
+
+export const SNOW_GLSL = `
+  uniform float uSnow;
+  float snowNoise(vec2 p) { return sin(p.x * 1.7 + sin(p.y * 1.3) * 1.4) * sin(p.y * 1.9 + sin(p.x * 1.1)) * 0.5 + 0.5; }
+  float snowAt(vec2 p) { return smoothstep(0.0, 2.5, uSnow - length(p) - snowNoise(p) * 1.5); }`
+
+/**
+ * Lets a standard material be snowed on. `body` is GLSL that edits
+ * `diffuseColor.rgb`, given `cover` (0-1), `up` (normal y) and `vSnowP` (world).
+ */
+export function snowable(s: THREE.WebGLProgramParametersWithUniforms, body: string) {
+  s.uniforms.uSnow = snow.uSnow
+  s.vertexShader = s.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vSnowP; varying vec3 vSnowN;')
+    .replace('#include <project_vertex>', `#include <project_vertex>
+      vSnowP = (modelMatrix * vec4(transformed, 1.0)).xyz;
+      vSnowN = mat3(modelMatrix) * objectNormal;`)
+  s.fragmentShader = s.fragmentShader
+    .replace('#include <common>', `#include <common>\nvarying vec3 vSnowP; varying vec3 vSnowN;${SNOW_GLSL}`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      float cover = snowAt(vSnowP.xz);
+      if (cover > 0.0) { float up = normalize(vSnowN).y; ${body} }`)
+}
+
+/** A standard material plus snow, for surfaces with no other shader changes. */
+export function snowyMaterial(key: string, params: THREE.MeshStandardMaterialParameters, body: string) {
+  const mat = new THREE.MeshStandardMaterial(params)
+  mat.onBeforeCompile = (s) => snowable(s, body)
+  mat.customProgramCacheKey = () => `snowy-${key}`
+  return mat
+}
+
 /** Soft clay with a warm fresnel rim, plus a flash uniform for hits. */
 export function characterMaterial() {
   const uniforms = { uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color('#ffffff') } }
@@ -36,6 +70,11 @@ export function sceneryMaterial(params: THREE.MeshStandardMaterialParameters = {
         float w = uTime * 1.3 + position.x * 0.45 + position.z * 0.35;
         transformed.x += aSway * (sin(w) * 0.07 + sin(w * 2.7) * 0.02);
         transformed.z += aSway * cos(w * 0.8) * 0.05;`)
+    // Snow settles on whatever faces the sky; everything else just cools down.
+    snowable(s, `
+      float cap = smoothstep(0.12, 0.42, up + (snowNoise(vSnowP.xz * 3.0 + vSnowP.y * 2.0) - 0.5) * 0.3);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.78, 0.9, 1.08) + 0.03, cover * 0.7);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.92, 0.98), cap * cover * 0.94);`)
   }
   mat.customProgramCacheKey = () => 'scenery'
   return mat
@@ -45,10 +84,10 @@ export function sceneryMaterial(params: THREE.MeshStandardMaterialParameters = {
 export function grassMaterial() {
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide, vertexColors: true })
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, wind)
+    Object.assign(s.uniforms, wind, { uSnow: snow.uSnow })
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
-        uniform float uTime; uniform vec3 uPushA; uniform vec3 uPushB;
+        uniform float uTime; uniform vec3 uPushA; uniform vec3 uPushB; varying float vCover; ${SNOW_GLSL}
         vec2 shove(vec2 p, vec3 c) {
           vec2 d = p - c.xy; float l = length(d) + 0.001;
           return d / l * smoothstep(c.z, c.z * 0.25, l);
@@ -58,6 +97,9 @@ export function grassMaterial() {
       .replace('#include <project_vertex>', `
         vec4 mvPosition = instanceMatrix * vec4(transformed, 1.0);
         vec2 root = instanceMatrix[3].xz;
+        // Under snow only the tips poke out, pale with frost.
+        vCover = snowAt(root);
+        mvPosition.y -= vCover * 0.13;
         float bend = position.y * position.y * 6.0;
         float w = uTime * 1.8 + root.x * 0.5 + root.y * 0.4;
         vec2 off = vec2(sin(w), cos(w * 0.8)) * 0.07 * bend;
@@ -68,8 +110,10 @@ export function grassMaterial() {
         mvPosition = modelViewMatrix * mvPosition;
         gl_Position = projectionMatrix * mvPosition;`)
     // Back faces must not flip to a downward normal, or half the blades go black.
-    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>',
-      'vec3 normal = normalize(vNormal);\n vec3 nonPerturbedNormal = normal;')
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal);\n vec3 nonPerturbedNormal = normal;')
+      .replace('#include <common>', '#include <common>\nvarying float vCover;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.78, 0.86), vCover * 0.85);')
   }
   mat.customProgramCacheKey = () => 'grass'
   return mat

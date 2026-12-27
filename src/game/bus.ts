@@ -24,6 +24,7 @@ export interface Events {
   shake: { power: number }
   float: { x: number; y: number; z: number; text: string; kind: FloatKind }
   reset: object
+  snowland: { on: boolean }
   ui: object
 }
 export type FloatKind = 'score' | 'gold' | 'hit' | 'hurt' | 'dodge' | 'heal'
