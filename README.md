@@ -1,5 +1,7 @@
 # Bunny vs Wolf
 
+**[Play it now](https://bunny-vs-wolf.vercel.app)** in a desktop or mobile browser.
+
 A 2.5D tabletop survival arcade game. Eat carrots, grow from Tiny Bunny to Bunny Boss, flatten the wolf.
 
 ```bash
