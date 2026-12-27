@@ -2,13 +2,15 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { snow } from '../lib/materials'
+import { night, snow } from '../lib/materials'
 
 const pair = (warm: string, cold: string) => [new THREE.Color(warm), new THREE.Color(cold)] as const
 const ROOM = pair('#8a5a37', '#8fb4d6')
 const HAZE = pair('#8f5f3b', '#a3c4e0')
 const SKY = pair('#dff0ff', '#e6f3ff')
 const BOUNCE = pair('#a88a4f', '#8fa9cc')
+const DARK = new THREE.Color('#1b1442')
+const MOONLIGHT = new THREE.Color('#9db0ff')
 const SUN = pair('#fff0d2', '#eaf2ff')
 
 /** Warm late-morning window light, cool sky fill and soft room reflections. */
@@ -27,11 +29,14 @@ export function Lights({ shadowSize }: { shadowSize: number }) {
   // The secret winter map swaps the warm room for cold, clear light.
   useFrame(() => {
     const k = snow.mood
-    ;(scene.background as THREE.Color | null)?.lerpColors(...ROOM, k)
-    ;(scene.fog as THREE.Fog | null)?.color.lerpColors(...HAZE, k)
-    hemi.current?.color.lerpColors(...SKY, k)
-    hemi.current?.groundColor.lerpColors(...BOUNCE, k)
-    if (sun.current) { sun.current.color.lerpColors(...SUN, k); sun.current.intensity = 2.9 - 0.5 * k }
+    const n = night.k
+    ;(scene.background as THREE.Color | null)?.lerpColors(...ROOM, k).lerp(DARK, n)
+    ;(scene.fog as THREE.Fog | null)?.color.lerpColors(...HAZE, k).lerp(DARK, n)
+    hemi.current?.color.lerpColors(...SKY, k).lerp(MOONLIGHT, n * 0.8)
+    hemi.current?.groundColor.lerpColors(...BOUNCE, k).lerp(DARK, n * 0.8)
+    if (hemi.current) hemi.current.intensity = 1.25 - 0.75 * n
+    scene.environmentIntensity = 0.32 - 0.24 * n
+    if (sun.current) { sun.current.color.lerpColors(...SUN, k).lerp(MOONLIGHT, n); sun.current.intensity = (2.9 - 0.5 * k) * (1 - 0.72 * n) }
   })
   return (
     <>

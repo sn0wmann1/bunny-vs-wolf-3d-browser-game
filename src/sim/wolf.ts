@@ -1,15 +1,58 @@
 import { bus } from '../game/bus'
+import type { CodeId } from '../game/codes'
 import { STAGES, WOLF } from '../game/config'
 import { OBSTACLES, isFree } from '../game/layout'
 import { game } from '../game/store'
 import { damp, turnToward, wrapAngle } from '../lib/math'
-import { addScore, hurtBunny, setWolf } from './combat'
+import { addScore, hitWolf, hurtBunny, setWolf } from './combat'
 import { G, dirX, dirZ } from './state'
 import { steer } from './steering'
 
 const heading = { x: 0, z: 1 }
 
+const on = (id: CodeId) => game().fx.includes(id)
+let starT = 0
+
+/** Cheat codes that act on the wolf wrap its normal thinking. */
 export function updateWolf(dt: number) {
+  const w = G.wolf
+  if (on('COSMICBUNNY')) {
+    if ((starT -= dt) <= 0) {
+      starT = 2.4
+      bus.emit('star', { x: w.x, z: w.z })
+      hitWolf(5, 6, 0.7, 'STAR!')
+      if (game().phase !== 'playing') return
+    }
+  } else starT = 0.8
+  if (on('FROZENWORLD')) {
+    w.vx = w.vz = w.kx = w.kz = w.speed = 0
+    w.hitT += dt
+    return
+  }
+  if (on('WOLFDANCE') && w.state !== 'stunned') {
+    w.hitT += dt
+    brake(dt)
+    w.kx = damp(w.kx, 0, 4.2, dt)
+    w.kz = damp(w.kz, 0, 4.2, dt)
+    w.yaw += Math.sin(G.time * 4) * 7 * dt
+    w.y = Math.abs(Math.sin(G.time * 8)) * 0.5
+    return
+  }
+  if (on('SECRETWOLF') || on('SHADOWBUNNY')) w.attackCd = Math.max(w.attackCd, 0.5)
+  if (on('SHADOWBUNNY') && Math.hypot(G.decoy.x - w.x, G.decoy.z - w.z) < 1.8) {
+    for (let i = 0; i < 20; i++) {
+      const a = Math.random() * Math.PI * 2
+      const r = 3 + Math.random() * 7
+      if (isFree(Math.cos(a) * r, Math.sin(a) * r, 1)) { G.decoy = { x: Math.cos(a) * r, z: Math.sin(a) * r }; break }
+    }
+  }
+  if (!on('SLOWWOLF')) return think(dt)
+  think(dt * 0.45)
+  w.vx *= 0.45
+  w.vz *= 0.45
+}
+
+function think(dt: number) {
   const w = G.wolf
   const b = G.bunny
   const stage = game().stage
@@ -21,8 +64,9 @@ export function updateWolf(dt: number) {
   w.y = 0
   w.ghost = false
 
-  const dx = b.x - w.x
-  const dz = b.z - w.z
+  const seen = on('SHADOWBUNNY') ? G.decoy : b
+  const dx = seen.x - w.x
+  const dz = seen.z - w.z
   const dist = Math.hypot(dx, dz) || 0.001
   const toBunny = Math.atan2(dx, dz)
 
@@ -105,7 +149,7 @@ export function updateWolf(dt: number) {
         break
       }
       if (w.t >= w.dur) {
-        if (w.minDist < b.radius + WOLF.radius + 1.3) addScore(50, b.x, b.z, 'DODGE', 'dodge', 1.8)
+        if (w.minDist < b.radius + WOLF.radius + 1.3) { addScore(50, b.x, b.z, 'DODGE', 'dodge', 1.8); bus.emit('dodge', {}) }
         w.attackCd = 1.1
         setWolf('recover', WOLF.recover)
       }

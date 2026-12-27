@@ -2,7 +2,7 @@ import type { ReactNode, SVGProps } from 'react'
 
 const INK = '#4a2c1a'
 type P = SVGProps<SVGSVGElement>
-const S = ({ children, ...p }: P & { children: ReactNode }) => (
+export const S = ({ children, ...p }: P & { children: ReactNode }) => (
   <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" strokeLinejoin="round" strokeLinecap="round" {...p}>{children}</svg>
 )
 

@@ -1,4 +1,5 @@
 import { bus } from '../game/bus'
+import { beginRunCheats, clearTimed, tickCheats } from '../game/cheats'
 import { CAM_YAW } from '../game/config'
 import { input } from '../game/input'
 import { FRESH_RUN, game } from '../game/store'
@@ -13,14 +14,17 @@ export function startRun() {
   input.clear()
   seedCarrots()
   bus.emit('reset', {})
-  game().set({ ...FRESH_RUN, phase: 'playing' })
+  clearTimed()
+  game().set({ ...FRESH_RUN, phase: 'playing', page: null })
+  beginRunCheats()
 }
 
 export function goToMenu() {
   resetState()
   input.clear()
   bus.emit('reset', {})
-  game().set({ ...FRESH_RUN, phase: 'menu' })
+  clearTimed()
+  game().set({ ...FRESH_RUN, phase: 'menu', page: null, assisted: false })
 }
 
 /** One fixed 60 Hz tick. Positions come from Rapier; we write velocities. */
@@ -36,6 +40,7 @@ export function step(dt: number) {
   G.time += dt
   if (phase === 'playing') {
     input.tick(dt)
+    tickCheats(dt)
     updateBunny(dt)
     if (game().phase === 'playing') updateWolf(dt)
     if (game().phase === 'playing') updateCarrots(dt)
@@ -65,6 +70,10 @@ function updateThreat(dt: number) {
   if (w.state === 'prowl') { target *= 0.6; mood = 'Circling' }
   if (w.state === 'stunned') { target = 0.05; mood = 'Seeing stars' }
   if (w.state === 'retreat') { target = 0.1; mood = stage === 4 ? 'Terrified' : 'Backing off' }
+  if (game().fx.includes('WOLFDANCE')) { target = 0.05; mood = 'Dancing!' }
+  if (game().fx.includes('FROZENWORLD')) { target = 0; mood = 'Frozen solid' }
+  if (game().fx.includes('SHADOWBUNNY')) { target = 0.1; mood = 'Where did it go?' }
+  if (game().fx.includes('SECRETWOLF')) { target = 0.15; mood = 'Just a gentleman' }
   if (w.state === 'intro') { target = 0.3; mood = 'Smells a snack' }
   G.threat = damp(G.threat, target, 7, dt)
   G.mood = mood
@@ -89,6 +98,12 @@ function menuStep(dt: number) {
   lap(w, a - 1.05 + Math.sin(G.time * 0.8) * 0.16, 3.5, 3.6)
   w.state = 'chase'
   w.speed = 3.6
+  w.y = 0
+  if (G.menuDance > 0) {
+    G.menuDance -= dt
+    w.yaw += Math.sin(G.time * 5) * 2.4
+    w.y = Math.abs(Math.sin(G.time * 8)) * 0.6
+  }
   b.gait += (3.6 * dt) / 1.15
   w.gait += (3.6 * dt) / 2.3
 }

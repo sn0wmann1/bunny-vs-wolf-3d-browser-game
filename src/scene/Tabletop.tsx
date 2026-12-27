@@ -30,19 +30,6 @@ function props() {
   b.add(cyl(0.9, 0.9, 1.6, 16), '#ff8d9b', { p: [23, 0.8, -10.3], r: [Math.PI / 2, 0, 0] })
   b.add(cyl(0.02, 0.85, 3, 6), '#f3d6a8', { p: [23, 0.8, 13.5], r: [Math.PI / 2, 0, 0] })
   b.add(cyl(0.02, 0.25, 0.9, 6), '#3a3333', { p: [23, 0.8, 14.6], r: [Math.PI / 2, 0, 0] })
-  // Dice
-  const die = (x: number, z: number, ry: number, c: string) => {
-    b.add(rbox(3.2, 3.2, 3.2, 0.55), c, { p: [x, 1.6, z], r: [0, ry, 0] })
-    const dots: [number, number, number][] = [[0, 3.2, 0]]
-    for (const u of [-0.85, 0.85]) for (const v of [-0.85, 0.85]) dots.push([u, 3.2, v])
-    for (const [u, y, v] of dots) {
-      b.add(cyl(0.32, 0.32, 0.05, 14), '#ffffff', {
-        p: [x + u * Math.cos(ry) + v * Math.sin(ry), y + 0.01, z - u * Math.sin(ry) + v * Math.cos(ry)],
-      })
-    }
-  }
-  die(-18, 13, 0.5, '#e24a4a')
-  die(-14.4, 17.4, 1.2, '#3b6fd8')
   // Marbles, coins and crumbs
   b.add(sph(1.3, 26, 18), '#58c98b', { p: [14, 1.3, 19], top: '#c9ffe0' })
   b.add(sph(1.0, 24, 16), '#a46be0', { p: [17, 1.0, 17], top: '#f0dcff' })

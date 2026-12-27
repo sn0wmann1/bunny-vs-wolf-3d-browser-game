@@ -73,7 +73,9 @@ export const input = {
 function notify() { listeners.forEach((fn) => fn()) }
 
 export function togglePause() {
-  const { phase, set } = game()
+  const { phase, set, page, reward } = game()
+  if (reward) return
+  if (page) return set({ page: null })
   if (phase === 'playing') { input.clear(); set({ phase: 'paused' }); bus.emit('ui', {}) }
   else if (phase === 'paused') { input.clear(); set({ phase: 'playing' }); bus.emit('ui', {}) }
 }
@@ -86,6 +88,7 @@ const setMode = (inputMode: 'keyboard' | 'touch') => {
 export function installInput(): () => void {
   const onKeyDown = (e: KeyboardEvent) => {
     const c = KEYMAP[e.code]
+    if (e.target instanceof HTMLInputElement) return
     if (!c || e.ctrlKey || e.metaKey || e.altKey) return
     setMode('keyboard')
     const active = game().phase === 'playing'

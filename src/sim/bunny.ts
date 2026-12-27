@@ -1,10 +1,16 @@
 import { bus } from '../game/bus'
-import { BUNNY, CAM_YAW, STAGES } from '../game/config'
+import type { CodeId } from '../game/codes'
+import { BUNNY, CAM_YAW, MAX_HEALTH, STAGES } from '../game/config'
 import { input } from '../game/input'
 import { game } from '../game/store'
 import { damp, dampAngle, wrapAngle } from '../lib/math'
 import { hitWolf } from './combat'
 import { G, dirX, dirZ } from './state'
+
+const on = (id: CodeId) => game().fx.includes(id)
+/** Moon jumps hang in the air for longer. */
+export const hopTime = () => BUNNY.hop.duration * (on('MOONJUMP') ? 2 : 1)
+let mend = 0
 
 const mv = { x: 0, y: 0 }
 const camSin = Math.sin(CAM_YAW)
@@ -13,9 +19,11 @@ const camCos = Math.cos(CAM_YAW)
 /** Springy growth so every size change overshoots a touch, like a toy. */
 export function updateGrowth(dt: number) {
   const b = G.bunny
-  b.scaleVel += ((b.targetScale - b.scale) * 130 - b.scaleVel * 13) * dt
+  const goal = b.targetScale * (on('MEGABUNNY') ? 2 : 1)
+  b.scaleVel += ((goal - b.scale) * 130 - b.scaleVel * 13) * dt
   b.scale += b.scaleVel * dt
-  b.radius = BUNNY.radius * b.scale
+  // Capped so a mega bunny still fits between the rocks.
+  b.radius = Math.min(1.1, BUNNY.radius * b.scale)
 }
 
 export function updateBunny(dt: number) {
@@ -41,20 +49,21 @@ export function updateBunny(dt: number) {
   if (wish > 0.1) { b.dx = wx / wish; b.dz = wz / wish }
 
   if (b.action === 'none') {
-    if (input.dashBuffer > 0 && stage >= 2 && b.cdDash <= 0) startDash()
+    if (input.dashBuffer > 0 && (stage >= 2 || on('SUPERDASH')) && b.cdDash <= 0) startDash()
     else if (input.actionBuffer > 0 && b.cdAction <= 0) startAction()
   }
 
-  let tx = wx * def.speed
-  let tz = wz * def.speed
+  const speed = def.speed * (on('ULTRASPEED') ? 1.75 : 1)
+  let tx = wx * speed
+  let tz = wz * speed
   let accel = BUNNY.accel
   b.y = 0
   b.ghost = false
 
   switch (b.action) {
     case 'hop': {
-      const p = b.t / BUNNY.hop.duration
-      b.y = Math.sin(Math.min(1, p) * Math.PI) * BUNNY.hop.height
+      const p = b.t / hopTime()
+      b.y = Math.sin(Math.min(1, p) * Math.PI) * BUNNY.hop.height * (on('MOONJUMP') ? 3.2 : 1)
       tx = b.dx * def.speed * BUNNY.hop.speedMul
       tz = b.dz * def.speed * BUNNY.hop.speedMul
       b.ghost = true
@@ -62,11 +71,12 @@ export function updateBunny(dt: number) {
       break
     }
     case 'dash': {
-      tx = b.dx * BUNNY.dash.speed
-      tz = b.dz * BUNNY.dash.speed
+      const v = BUNNY.dash.speed * (on('SUPERDASH') ? 1.35 : 1)
+      tx = b.dx * v
+      tz = b.dz * v
       accel = 60
       // Small bunnies slip through the wolf; big ones bowl it over.
-      b.ghost = stage === 2
+      b.ghost = stage <= 2
       if (stage >= 3 && !b.actionHit && wolfWithin(0.7) && w.state !== 'stunned') {
         b.actionHit = true
         hitWolf(stage === 4 ? 12 : 4, stage === 4 ? 15 : 12, 1, 'BUMP!')
@@ -77,6 +87,7 @@ export function updateBunny(dt: number) {
     }
     case 'kick': {
       const k = BUNNY.kick
+      if (on('MOONJUMP')) b.y = Math.sin(Math.min(1, b.t / k.duration) * Math.PI) * 2.2
       tx *= 0.5
       tz *= 0.5
       if (!b.actionHit && b.t >= k.hitFrom && b.t <= k.hitTo && wolfWithin(k.reach)) {
@@ -91,7 +102,7 @@ export function updateBunny(dt: number) {
       const s = BUNNY.slam
       const air = Math.min(1, Math.max(0, (b.t - 0.12) / (s.impactAt - 0.12)))
       // Slow rise, fast fall.
-      b.y = b.t < s.impactAt ? Math.sin(Math.PI * Math.pow(air, 0.75)) * s.height : 0
+      b.y = b.t < s.impactAt ? Math.sin(Math.PI * Math.pow(air, 0.75)) * s.height * (on('MOONJUMP') ? 1.8 : 1) : 0
       const m = b.t < s.impactAt ? 0.95 : 0
       tx *= m
       tz *= m
@@ -105,6 +116,23 @@ export function updateBunny(dt: number) {
       if (b.t >= s.duration) b.action = 'none'
       break
     }
+  }
+  if (on('HEAVENMODE')) {
+    b.y += 1 + Math.sin(G.time * 2.4) * 0.15
+    if ((mend -= dt) <= 0) {
+      mend = 3
+      if (game().health < MAX_HEALTH) {
+        game().set({ health: game().health + 1 })
+        bus.emit('float', { x: b.x, y: b.scale * 2 + 1, z: b.z, text: '+1 heart', kind: 'heal' })
+      }
+    }
+  } else mend = 3
+  // Just under the wolf's own threshold, so it keeps trying in vain.
+  if (on('GODMODE') || on('HEAVENMODE')) b.invuln = Math.max(b.invuln, 0.1)
+  if (on('MEGABUNNY') && w.state !== 'stunned' && wolfWithin(0.55)) {
+    b.invuln = Math.max(b.invuln, 0.3)
+    hitWolf(12, 18, 1.4, 'SQUASH!')
+    bus.emit('shake', { power: 0.6 })
   }
   // hitWolf may have ended the run.
   if (game().phase !== 'playing') { b.vx = b.vz = 0; return }
@@ -138,7 +166,7 @@ function startDash() {
   b.action = 'dash'
   b.t = 0
   b.actionHit = false
-  b.cdDash = BUNNY.dash.cooldown
+  b.cdDash = on('SUPERDASH') ? 0.4 : BUNNY.dash.cooldown
   b.invuln = Math.max(b.invuln, BUNNY.dash.duration + 0.12)
   b.vx = b.dx * BUNNY.dash.speed
   b.vz = b.dz * BUNNY.dash.speed
@@ -155,7 +183,7 @@ function startAction() {
   b.cdAction = STAGES[stage].actionCooldown
   if (stage <= 2) {
     b.action = 'hop'
-    b.invuln = Math.max(b.invuln, BUNNY.hop.duration - 0.05)
+    b.invuln = Math.max(b.invuln, hopTime() - 0.05)
     bus.emit('hop', b)
   } else if (stage === 3) {
     b.action = 'kick'

@@ -11,7 +11,9 @@ const SWIPE = 28
 export function toggleSnowland() {
   const on = !game().snowland
   game().set({ snowland: on })
+  if (!on) game().set({ fx: game().fx.filter((x) => x !== 'SNOWLAND') })
   bus.emit('snowland', { on })
+  bus.emit('notice', on ? { title: 'SNOWLAND', sub: 'You found a secret map!', tone: 'snow' } : { title: 'Spring again', sub: 'The meadow has thawed.', tone: 'snow' })
 }
 
 /** Listens for the code on any screen: arrow keys then B A, or swipes then two taps. */
@@ -29,7 +31,7 @@ export function installSecret(): () => void {
   }
 
   const onKey = (e: KeyboardEvent) => {
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return
     feed(KEYS[e.code] ?? '-')
   }
 

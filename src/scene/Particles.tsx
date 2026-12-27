@@ -2,8 +2,10 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { bus } from '../game/bus'
+import { codeOf } from '../game/codes'
 import { game } from '../game/store'
 import { starGeometry } from '../models/wolf'
+import { G } from '../sim/state'
 import { drawn } from './Characters'
 
 const MAX = 360
@@ -63,6 +65,23 @@ export function Particles() {
         ring(0, 0, 14, 1.1, on ? '#ffffff' : '#c0ec74')
         balls.burst(0, 0, { n: 60, colors: on ? POWDER : leaf(), speed: 9, up: 12, size: 0.2, life: 1.5, g: 9, drag: 1.2, y: 1.2 })
       }),
+      bus.on('cheat', ({ id, x, z }) => {
+        const { color } = codeOf(id)!
+        stars.burst(x, z, { n: 26, colors: [color, '#ffffff'], speed: 6, up: 9, size: 0.2, life: 1.1, g: 8, y: 0.8 })
+        balls.burst(x, z, { n: 22, colors: [color], speed: 4, up: 6, size: 0.14, life: 0.9, g: 6, drag: 1.5, y: 0.8 })
+        ring(x, z, 5, 0.6, color)
+        ring(x, z, 3, 0.45, '#ffffff')
+      }),
+      bus.on('egg', () => {
+        const { x, z } = drawn.bunny
+        balls.burst(x, z, { n: 50, colors: CONFETTI, speed: 5, up: 12, size: 0.15, life: 2, g: 9, drag: 1, y: 1 })
+        stars.burst(x, z, { n: 16, colors: ['#ffe45c', '#ff9fd6'], speed: 4, up: 10, size: 0.2, life: 1.4, g: 8, y: 1 })
+      }),
+      bus.on('levelUp', () => stars.burst(drawn.bunny.x, drawn.bunny.z, { n: 40, colors: ['#ffe45c', '#ffffff', '#5cb84a'], speed: 7, up: 12, size: 0.22, life: 1.6, g: 8, y: 1 })),
+      bus.on('star', ({ x, z }) => {
+        for (let i = 0; i < 8; i++) stars.items.push({ x: x + 3.5 - i * 0.12, y: 11 + i * 0.5, z: z + i * 0.1, vx: -9, vy: -30, vz: 0, life: 0, max: 0.42, size: 0.42 - i * 0.04, g: 0, drag: 0, grow: 0, spin: i, color: new THREE.Color(i ? '#c9b8ff' : '#ffffff') })
+        ring(x, z, 2.5, 0.5, '#c9b8ff')
+      }),
       bus.on('collect', ({ x, z, gold }) => {
         balls.burst(x, z, { n: 14, colors: gold ? ['#ffd23f', '#fff0a0'] : ['#ff8a2a', '#ffb061', '#5cb84a'], speed: 3.4, up: 6, size: 0.12, life: 0.7 })
         stars.burst(x, z, { n: gold ? 12 : 6, colors: ['#ffe45c', '#ffffff'], speed: 2.6, up: 5, size: 0.13, life: 0.8, g: 5 })
@@ -105,6 +124,7 @@ export function Particles() {
   }, [balls, stars])
 
   const rain = useRef(0)
+  const trail = useRef(0)
   useFrame((_, delta) => {
     if (game().phase === 'paused') return
     const dt = Math.min(delta, 0.05)
@@ -113,9 +133,19 @@ export function Particles() {
       if (rain.current > 1.8) {
         const c = Math.random() * 6.28
         const r = Math.random() * 5
-        for (let i = 0; i < 2; i++) balls.burst(drawn.wolf.x + Math.cos(c + i) * r, drawn.wolf.z + Math.sin(c + i) * r, { n: 1, colors: CONFETTI, speed: 0.6, up: -1, size: 0.15, life: 3.2, g: 1.6, drag: 1.2, y: 8 })
+        for (let i = 0; i < 2; i++) balls.burst(drawn.wolf.x + Math.cos(c + i) * r, drawn.wolf.z + Math.sin(c + i) * r, { n: 1, colors: game().snowland ? POWDER : CONFETTI, speed: 0.6, up: -1, size: 0.15, life: 3.2, g: 1.6, drag: 1.2, y: 8 })
       }
     } else rain.current = 0
+    // Trails: a rainbow behind the bunny, sparks behind very fast legs.
+    trail.current += dt
+    const { fx, phase } = game()
+    if (trail.current > 0.035 && phase === 'playing' && Math.hypot(G.bunny.vx, G.bunny.vz) > 1.5) {
+      trail.current = 0
+      const b = drawn.bunny
+      const y = G.bunny.y + G.bunny.scale * 0.5
+      if (fx.includes('RAINBOW')) balls.burst(b.x, b.z, { n: 2, colors: [`hsl(${Math.round(G.time * 260) % 360}, 95%, 62%)`], speed: 0.3, up: 0.3, size: 0.2 * G.bunny.scale + 0.06, life: 1.1, g: 0, drag: 2, y })
+      if (fx.includes('ULTRASPEED')) stars.burst(b.x, b.z, { n: 1, colors: ['#ffe45c', '#ffffff'], speed: 0.8, up: 1, size: 0.16, life: 0.4, g: 1, y })
+    }
 
     const run = (pool: Pool, mesh: THREE.InstancedMesh, base: number) => {
       pool.items = pool.items.filter((p) => (p.life += dt) < p.max)

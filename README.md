@@ -21,6 +21,19 @@ npm run build     # type-check and production build
 
 The controls on screen switch automatically with whichever input was used last.
 
+## Levels, codes and records
+
+Runs earn XP from carrots, survival, escapes, wins, daily challenges, achievements and secrets. Each of
+the 20 levels opens one cheat code in the Bunny Handbook, reached from the menu or the pause screen.
+Use a code by typing its name, tapping its card, or with the on-screen letters.
+
+- A run that uses a code is marked **Assisted**: it earns no run XP and is never ranked.
+- The profile and leaderboard are saved in this browser only. A global board needs a server that
+  validates scores; `addRun` in `src/game/runs.ts` is the place to connect one.
+- Codes live in `src/game/codes.ts`, their rules in `cheats.ts`, XP values and limits in `progress.ts`.
+
+There are also secrets. They are not listed here.
+
 ## Install on a phone
 
 The game is a PWA: it runs full screen from its own icon and works offline after the first visit.
@@ -33,7 +46,7 @@ from the menu, never in the middle of a run.
 
 ## Structure
 
-- `src/game`: tuning (`config.ts`), UI state (`store.ts`), input, island layout, event bus
+- `src/game`: tuning (`config.ts`), UI state (`store.ts`), progress, codes, input, island layout, event bus
 - `src/sim`: the rules. Plain TypeScript stepped at 60 Hz inside Rapier's fixed step
 - `src/models`: procedural bunny and wolf rigs and their animation
 - `src/scene`: React Three Fiber world, physics bodies, camera, particles, post effects

@@ -1,4 +1,5 @@
 import { bus } from '../game/bus'
+import { codeOf } from '../game/codes'
 import { game, save, useGame } from '../game/store'
 import { G } from '../sim/state'
 
@@ -182,6 +183,24 @@ function wire() {
     const run = [76, 79, 83, 86, 88, 91, 95, 98]
     ;(on ? run : run.toReversed()).forEach((n, i) => tone({ f: NOTE(n), dur: 0.9, vol: 0.12, at: i * 0.09 }))
     noise({ dur: 2.2, f: on ? 500 : 2600, to: on ? 3200 : 400, type: 'bandpass', q: 0.8, vol: 0.22, attack: 0.6 })
+  })
+  // Every code has its own tune, voiced by what it affects.
+  bus.on('cheat', ({ id }) => {
+    const c = codeOf(id)!
+    const type = ({ Bunny: 'triangle', Wolf: 'square', Carrots: 'sine', World: 'sawtooth' } as const)[c.category]
+    const vol = { triangle: 0.24, square: 0.08, sine: 0.24, sawtooth: 0.08 }[type]
+    c.tune.forEach((n, i) => { tone({ f: NOTE(n), dur: 0.26, type, vol, at: i * 0.075 }); tone({ f: NOTE(n + 12), dur: 0.16, vol: 0.06, at: i * 0.075 }) })
+    noise({ dur: 0.5, f: 700, to: 5200, type: 'bandpass', q: 1, vol: 0.28 })
+  })
+  bus.on('fxEnd', () => [72, 67].forEach((n, i) => tone({ f: NOTE(n), dur: 0.14, type: 'triangle', vol: 0.12, at: i * 0.1 })))
+  bus.on('denied', () => [150, 120].forEach((f, i) => tone({ f, dur: 0.14, type: 'square', vol: 0.12, at: i * 0.15 })))
+  bus.on('egg', () => [84, 83, 79, 73, 72, 80, 84, 88].forEach((n, i) => tone({ f: NOTE(n), dur: 0.2, type: 'triangle', vol: 0.2, at: i * 0.11 })))
+  bus.on('star', () => tone({ f: 2600, to: 420, dur: 0.4, type: 'triangle', vol: 0.12 }))
+  bus.on('notice', ({ tone: t }) => { if (t === 'award') [79, 84, 88].forEach((n, i) => tone({ f: NOTE(n), dur: 0.4, type: 'triangle', vol: 0.2, at: i * 0.1 })) })
+  bus.on('levelUp', () => {
+    [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => tone({ f: NOTE(n), dur: 0.3, type: 'triangle', vol: 0.22, at: i * 0.07 }))
+    for (const n of [60, 67, 72, 76, 84]) tone({ f: NOTE(n), dur: 1.8, type: 'sawtooth', vol: 0.07, at: 0.55, attack: 0.04 })
+    noise({ dur: 1.2, f: 5000, to: 9000, type: 'bandpass', q: 0.7, vol: 0.14, at: 0.55 })
   })
   bus.on('ui', () => tone({ f: 620, to: 880, dur: 0.08, type: 'triangle', vol: 0.18 }))
 }

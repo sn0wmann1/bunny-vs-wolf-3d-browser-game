@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { game } from '../game/store'
 import { scatter } from '../game/layout'
 import { grassMaterial, wind } from '../lib/materials'
 import { G } from '../sim/state'
@@ -54,7 +55,7 @@ export function Grass({ count }: { count: number }) {
     m.computeBoundingSphere()
   }, [pts])
   useFrame((_, dt) => {
-    wind.uTime.value += dt
+    if (!game().fx.includes('FROZENWORLD')) wind.uTime.value += dt
     const push = (v: THREE.Vector3, x: number, z: number, y: number, r: number) => v.set(x, z, y > 0.6 ? 0.01 : r)
     push(wind.uPushA.value, G.bunny.x, G.bunny.z, G.bunny.y, 0.35 + G.bunny.scale * 0.65)
     push(wind.uPushB.value, G.wolf.x, G.wolf.z, G.wolf.y, 1.15)

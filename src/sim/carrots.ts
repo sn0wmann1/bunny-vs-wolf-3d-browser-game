@@ -1,8 +1,23 @@
 import { bus } from '../game/bus'
-import { CARROTS_ON_FIELD } from '../game/config'
+import { CARROTS_MAX, CARROTS_ON_FIELD } from '../game/config'
 import { isFree } from '../game/layout'
 import { collect } from './combat'
 import { G } from './state'
+
+/** Bonus carrots from cheat codes, near the bunny. */
+export function sproutExtra(n: number, range: number) {
+  for (let i = 0, tries = n * 40; i < tries && n > 0 && G.carrots.length < CARROTS_MAX; i++) {
+    const a = Math.random() * Math.PI * 2
+    // Reaches further out as tries run low, so a crowded corner still delivers.
+    const r = 1.6 + Math.random() * (range + (i / tries) * 8)
+    const x = G.bunny.x + Math.cos(a) * r
+    const z = G.bunny.z + Math.sin(a) * r
+    if (!isFree(x, z, 0.6) || G.carrots.some((c) => Math.hypot(c.x - x, c.z - z) < 0.9)) continue
+    G.carrots.push({ id: G.nextCarrotId++, x, z, gold: false, age: 0, rot: Math.random() * 6, extra: true })
+    bus.emit('sprout', { x, z })
+    n--
+  }
+}
 
 function spawn() {
   // Prefer spots away from everyone; relax the rules if the field is crowded.
@@ -51,7 +66,7 @@ export function updateCarrots(dt: number) {
     }
     if (d < b.radius + 0.4) {
       G.carrots.splice(i, 1)
-      G.spawnQueue.push(1.1)
+      if (!c.extra) G.spawnQueue.push(1.1)
       collect(c.x, c.z, c.gold)
     }
   }

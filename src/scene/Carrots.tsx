@@ -1,11 +1,12 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { CARROTS_MAX } from '../game/config'
 import { GeoBuilder, cap, cyl, sph, torus } from '../lib/geo'
 import { characterMaterial } from '../lib/materials'
 import { G } from '../sim/state'
 
-const MAX = 6
+const MAX = CARROTS_MAX
 
 function carrotGeometry(gold: boolean) {
   const b = new GeoBuilder()

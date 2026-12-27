@@ -1,3 +1,4 @@
+import type { CodeId } from '../game/codes'
 import { STAGES, WOLF, BUNNY } from '../game/config'
 import { BUNNY_SPAWN, WOLF_SPAWN } from '../game/layout'
 
@@ -5,7 +6,7 @@ export type BunnyAction = 'none' | 'hop' | 'dash' | 'kick' | 'slam'
 export type WolfState =
   | 'intro' | 'chase' | 'prowl' | 'vault' | 'windup' | 'lunge' | 'recover' | 'gloat' | 'stunned' | 'retreat' | 'defeated'
 
-export interface Carrot { id: number; x: number; z: number; gold: boolean; age: number; rot: number }
+export interface Carrot { id: number; x: number; z: number; gold: boolean; age: number; rot: number; /** From a cheat code, so it does not grow back. */ extra?: boolean }
 
 /**
  * Mutable per-step state. Kept outside React on purpose: it changes 60 times a
@@ -47,6 +48,14 @@ export const G = {
   spawnQueue: [] as number[],
   nextCarrotId: 1,
   sinceGold: 0,
+  /** Seconds left on timed cheats, and until codes recharge. */
+  left: {} as Partial<Record<CodeId, number>>,
+  cool: {} as Partial<Record<CodeId, number>>,
+  /** What the wolf chases while it cannot see the bunny. */
+  decoy: { x: 0, z: 0 },
+  /** Menu pranks: seconds left of the wolf dancing and the bunny hiding. */
+  menuDance: 0,
+  vanish: 0,
 }
 
 export function resetState() {

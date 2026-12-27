@@ -3,34 +3,38 @@ import { BallCollider, CuboidCollider, CylinderCollider, RigidBody, interactionG
 import { useEffect, useMemo, useRef } from 'react'
 import { SphereGeometry } from 'three'
 import { bus } from '../game/bus'
-import { ARENA_RADIUS } from '../game/config'
+import { ARENA_RADIUS, ISLAND_RADIUS } from '../game/config'
 import { APPLES, BALL, OBSTACLES } from '../game/layout'
+import { findEgg } from '../game/progress'
+import { game } from '../game/store'
 import { GeoBuilder, cyl, sph } from '../lib/geo'
 import { characterMaterial } from '../lib/materials'
 
 export const GROUP = { ground: 0, scenery: 1, actor: 2, prop: 3 }
 const GROUND = interactionGroups(GROUP.ground, [GROUP.prop])
 const SCENERY = interactionGroups(GROUP.scenery, [GROUP.actor, GROUP.prop])
+const EDGE = interactionGroups(GROUP.scenery, [GROUP.actor])
+const FENCE = interactionGroups(GROUP.scenery, [GROUP.prop])
 const PROP = interactionGroups(GROUP.prop, [GROUP.ground, GROUP.scenery, GROUP.actor, GROUP.prop])
 
 const WALLS = 40
 
-/** Ground, scenery and a ring of invisible walls just inside the fence. */
+/** Ground, scenery and a ring of invisible walls just inside the fence. Toys only meet its lower part, so they can be knocked out. */
 export function StaticColliders() {
   const half = Math.tan(Math.PI / WALLS) * (ARENA_RADIUS + 1) + 0.05
   return (
     <RigidBody type="fixed" colliders={false}>
-      <CuboidCollider args={[20, 0.5, 20]} position={[0, -0.5, 0]} collisionGroups={GROUND} friction={1} />
+      <CylinderCollider args={[0.5, ISLAND_RADIUS]} position={[0, -0.5, 0]} collisionGroups={GROUND} friction={1} />
       {OBSTACLES.map((o, i) => (
         <CylinderCollider key={i} args={[1.5, o.r]} position={[o.x, 1.5, o.z]} collisionGroups={SCENERY} friction={0} />
       ))}
       {Array.from({ length: WALLS }, (_, i) => {
         const a = (i / WALLS) * Math.PI * 2
         const r = ARENA_RADIUS + 0.5
-        return (
-          <CuboidCollider key={`w${i}`} args={[0.5, 3, half]} position={[Math.cos(a) * r, 3, Math.sin(a) * r]}
-            rotation={[0, -a, 0]} collisionGroups={SCENERY} friction={0} />
-        )
+        return [3, 0.55].map((h) => (
+          <CuboidCollider key={`${h}-${i}`} args={[0.5, h, half]} position={[Math.cos(a) * r, h, Math.sin(a) * r]}
+            rotation={[0, -a, 0]} collisionGroups={h === 3 ? EDGE : FENCE} friction={0} />
+        ))
       })}
     </RigidBody>
   )
@@ -78,6 +82,7 @@ export function Props() {
   // Anything knocked over the fence comes home.
   useFrame(() => bodies.current.forEach((b, i) => {
     if (b && b.translation().y < -3) {
+      if (starts[i].ball && game().phase !== 'menu') findEgg('homerun')
       b.setTranslation({ x: starts[i].x, y: 3, z: starts[i].z }, true)
       b.setLinvel({ x: 0, y: 0, z: 0 }, true)
     }

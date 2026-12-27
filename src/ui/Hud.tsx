@@ -7,6 +7,7 @@ import { overlay } from '../scene/ScreenOverlay'
 import { G } from '../sim/state'
 import { startRun } from '../sim/step'
 import { BunnyIcon, CarrotIcon, HeartIcon, PauseIcon, RestartIcon, SoundIcon, WolfIcon } from './icons'
+import { FxBar } from './FxBar'
 import { Keycaps } from './Keycaps'
 import { TouchControls } from './TouchControls'
 import { useRaf } from './useRaf'
@@ -104,6 +105,7 @@ export function Hud() {
           <button type="button" className="round round-main" aria-label="Pause" onClick={(e) => { e.currentTarget.blur(); togglePause() }}><PauseIcon /></button>
         </div>
         <div className="score"><b>{score.toLocaleString()}</b>{combo > 1 && <span key={combo}>x{combo} combo</span>}</div>
+        <FxBar />
       </div>
 
       {banner && live && (

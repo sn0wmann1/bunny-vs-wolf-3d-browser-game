@@ -1,12 +1,17 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { bus } from '../game/bus'
 import { STAGES } from '../game/config'
+import { findEgg, nextUnlock, runXp } from '../game/progress'
+import { levelFor, useProfile } from '../game/profile'
 import { togglePause } from '../game/input'
 import { game, save, seenTutorial, useGame } from '../game/store'
 import { promptInstall, useInstall } from '../pwa/install'
 import { goToMenu, startRun } from '../sim/step'
+import { Handbook, PAGES, XpBar, openPage } from './Handbook'
 import { SoundButton } from './Hud'
+import { LevelUp } from './LevelUp'
+import { TABS } from './emblems'
 import { BunnyIcon, CarrotIcon, HomeIcon, InstallIcon, PlayIcon, RestartIcon, ShareIcon, WolfIcon } from './icons'
 
 const click = (fn: () => void) => () => { bus.emit('ui', {}); fn() }
@@ -45,9 +50,20 @@ function Install() {
 function Start() {
   const best = useGame((s) => s.best)
   const ready = useGame((s) => s.ready)
+  const lvl = useProfile((p) => levelFor(p.xp))
+  const pokes = useRef(0)
+  const [disco, setDisco] = useState(false)
+  const poke = () => {
+    bus.emit('ui', {})
+    if (++pokes.current < 7) return
+    pokes.current = 0
+    setDisco(true)
+    setTimeout(() => setDisco(false), 9000)
+    if (!findEgg('logo')) bus.emit('egg', { id: 'logo' })
+  }
   return (
     <div className="screen start">
-      <h1 aria-label="Bunny vs Wolf">
+      <h1 aria-label="Bunny vs Wolf" className={disco ? 'disco' : ''} onClick={poke}>
         <span className="t-bunny" aria-hidden="true">{'BUNNY'.split('').map((c, i) => <i key={i} style={{ animationDelay: `${i * 0.06}s` }}>{c}</i>)}</span>
         <span className="t-vs" aria-hidden="true">vs</span>
         <span className="t-wolf" aria-hidden="true">{'WOLF'.split('').map((c, i) => <i key={i} style={{ animationDelay: `${0.4 + i * 0.06}s` }}>{c}</i>)}</span>
@@ -60,6 +76,9 @@ function Start() {
           <Install />
           <SoundButton />
         </div>
+        <nav className="tiles" aria-label="Bunny handbook">
+          {PAGES.map((p) => <button type="button" key={p.id} aria-label={p.title} onClick={() => openPage(p.id)}>{TABS[p.id]}<span>{p.id === 'profile' ? `Level ${lvl}` : p.label}</span></button>)}
+        </nav>
         {best > 0 && <p className="best">Best score {best.toLocaleString()}</p>}
       </div>
     </div>
@@ -113,6 +132,10 @@ function Paused() {
         <div className="col">
           <Btn kind="btn-big" focus onClick={togglePauseQuiet}><PlayIcon />Resume</Btn>
           <div className="row">
+            <Btn kind="btn-soft" onClick={() => openPage('codes')}>Cheat codes</Btn>
+            <Btn kind="btn-soft" onClick={() => openPage('ranks')}>Leaderboard</Btn>
+          </div>
+          <div className="row">
             <Btn kind="btn-soft" onClick={startRun}><RestartIcon />Restart</Btn>
             <Btn kind="btn-soft" onClick={goToMenu}><HomeIcon />Menu</Btn>
             <SoundButton />
@@ -126,15 +149,17 @@ const togglePauseQuiet = () => togglePause()
 
 function Stats() {
   const s = useGame()
-  const [record] = useState(() => s.score > 0 && s.score >= s.best)
+  const [record] = useState(() => !s.assisted && s.score > 0 && s.score >= s.best)
+  const next = nextUnlock()
   return (
     <>
-      <div className="final"><b>{s.score.toLocaleString()}</b><span>{record ? 'New best score!' : `Best ${s.best.toLocaleString()}`}</span></div>
+      <div className="final"><b>{s.score.toLocaleString()}</b><span>{s.assisted ? 'Assisted run: not ranked, no XP' : record ? 'New best score!' : `Best ${s.best.toLocaleString()}`}</span></div>
       <dl>
         <div><dt>Carrots</dt><dd>{s.carrots}</dd></div>
         <div><dt>Time</dt><dd>{Math.floor(s.time / 60)}:{String(s.time % 60).padStart(2, '0')}</dd></div>
         <div><dt>Size</dt><dd>{STAGES[s.stage].name.replace(' Bunny', '').replace('Bunny ', '')}</dd></div>
       </dl>
+      {!s.assisted && <div className="earned"><XpBar /><small>+{runXp()} XP this run{next ? `. Next code: ${next.id}` : ''}</small></div>}
     </>
   )
 }
@@ -142,6 +167,7 @@ function Stats() {
 /** Panel slides in after the 3D ending has had its moment. */
 function Ending({ win }: { win: boolean }) {
   const [show, setShow] = useState(false)
+  const angel = useGame((s) => s.snowland)
   const stage = useGame((s) => s.stage)
   useEffect(() => { const id = setTimeout(() => setShow(true), win ? 3300 : 1700); return () => clearTimeout(id) }, [win])
   if (!show) return null
@@ -151,8 +177,8 @@ function Ending({ win }: { win: boolean }) {
   return (
     <div className={`screen ending ${win ? 'win' : 'lose'}`}>
       <div className="panel" role="dialog" aria-label={win ? 'Victory' : 'Game over'}>
-        <h2>{win ? 'Bunny wins!' : 'Caught!'}</h2>
-        <p>{win ? 'The wolf has reconsidered its diet.' : tip}</p>
+        <h2>{win ? (angel ? 'Snow angel!' : 'Bunny wins!') : 'Caught!'}</h2>
+        <p>{win ? (angel ? 'The wolf makes a rather lovely one.' : 'The wolf has reconsidered its diet.') : tip}</p>
         <Stats />
         <div className="col">
           <Btn kind="btn-big" focus onClick={startRun}><RestartIcon />{win ? 'Play again' : 'Try again'}</Btn>
@@ -165,6 +191,17 @@ function Ending({ win }: { win: boolean }) {
 
 export function Screens() {
   const phase = useGame((s) => s.phase)
+  const page = useGame((s) => s.page)
+  const reward = useGame((s) => s.reward)
+  // After a run, let the ending play out before celebrating.
+  const [ended, setEnded] = useState(false)
+  useEffect(() => {
+    setEnded(false)
+    const id = setTimeout(() => setEnded(true), phase === 'victory' ? 3600 : phase === 'gameover' ? 1900 : 0)
+    return () => clearTimeout(id)
+  }, [phase])
+  if (reward && (ended || phase === 'paused' || phase === 'menu')) return <LevelUp level={reward} />
+  if (page) return <Handbook page={page} />
   switch (phase) {
     case 'menu': return <Start />
     case 'tutorial': return <Tutorial />

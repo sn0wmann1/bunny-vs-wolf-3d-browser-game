@@ -1,0 +1,58 @@
+import { create } from 'zustand'
+import { MAX_LEVEL, type CodeId } from './codes'
+import { read, save } from './store'
+
+/** Everything that outlives a run. Saved in this browser only. */
+export interface Profile {
+  nick: string
+  xp: number
+  /** Highest level already celebrated, so each reward appears exactly once. */
+  shown: number
+  carrots: number
+  wins: number
+  runs: number
+  best: number
+  bestStage: number
+  bestTime: number
+  eggs: string[]
+  awards: string[]
+  used: CodeId[]
+  daily: { date: string; done: string[] }
+}
+
+/** XP needed to go from level `l` to the next. */
+export const xpStep = (l: number) => 80 + 30 * (l - 1)
+/** Total XP at which level `l` starts. */
+export const xpAt = (l: number) => { let t = 0; for (let i = 1; i < l; i++) t += xpStep(i); return t }
+export function levelFor(xp: number) {
+  let l = 1
+  while (l < MAX_LEVEL && xp >= xpAt(l + 1)) l++
+  return l
+}
+
+/** Local calendar day, so "today" matches the player's clock. */
+export const dayOf = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` }
+
+export const cleanNick = (s: string) => s.replace(/[^\p{L}\p{N} _.-]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, 14)
+
+function load(): Profile {
+  let p: Partial<Profile> = {}
+  try { p = JSON.parse(read('bvw.profile') ?? '{}') ?? {} } catch { /* start fresh if the save is damaged */ }
+  const num = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : d)
+  const list = <T extends string>(v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((x): x is T => typeof x === 'string'))] : [])
+  const xp = num(p.xp)
+  return {
+    nick: (typeof p.nick === 'string' && cleanNick(p.nick).trim()) || `Bunny ${1000 + Math.floor(Math.random() * 9000)}`,
+    xp, shown: Math.min(num(p.shown, 1) || 1, levelFor(xp)),
+    carrots: num(p.carrots), wins: num(p.wins), runs: num(p.runs),
+    best: num(p.best, num(Number(read('bvw.best')))), bestStage: num(p.bestStage, 1) || 1, bestTime: num(p.bestTime),
+    eggs: list(p.eggs), awards: list(p.awards), used: list<CodeId>(p.used),
+    daily: p.daily?.date === dayOf() ? { date: p.daily.date, done: list(p.daily.done) } : { date: dayOf(), done: [] },
+  }
+}
+
+export const useProfile = create<Profile>(load)
+export const profile = () => useProfile.getState()
+export const level = () => levelFor(profile().xp)
+useProfile.subscribe((p) => save('bvw.profile', JSON.stringify(p)))
+save('bvw.profile', JSON.stringify(profile()))

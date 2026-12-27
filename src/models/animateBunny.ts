@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { BUNNY, STAGES } from '../game/config'
 import { game } from '../game/store'
 import { clamp, damp, smooth } from '../lib/math'
+import { hopTime } from '../sim/bunny'
 import { G } from '../sim/state'
 import type { BunnyRig } from './bunny'
 
@@ -56,7 +57,7 @@ export function animateBunny(rig: BunnyRig, dt: number) {
     footLift = 0.1
     footL = footR = -0.15
     rig.body.rotation.x = 0
-    pitch += smooth(b.t / BUNNY.hop.duration) * Math.PI * 2
+    pitch += smooth(b.t / hopTime()) * Math.PI * 2
   } else if (b.action === 'dash') {
     pitch = 0.75
     armL = armR = 1.3

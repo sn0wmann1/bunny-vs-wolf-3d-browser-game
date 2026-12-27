@@ -1,3 +1,5 @@
+import type { CodeId } from './codes'
+
 /** Tiny typed event bus: the simulation emits, audio / particles / UI listen. */
 export interface Events {
   collect: { x: number; z: number; gold: boolean; combo: number }
@@ -26,6 +28,16 @@ export interface Events {
   reset: object
   snowland: { on: boolean }
   ui: object
+  dodge: object
+  ended: { won: boolean; score: number }
+  xp: { n: number; label: string }
+  levelUp: object
+  egg: { id: string }
+  cheat: { id: CodeId; x: number; z: number }
+  fxEnd: { id: CodeId }
+  denied: object
+  star: { x: number; z: number }
+  notice: { title: string; sub: string; tone: 'cheat' | 'locked' | 'egg' | 'award' | 'snow' }
 }
 export type FloatKind = 'score' | 'gold' | 'hit' | 'hurt' | 'dodge' | 'heal'
 

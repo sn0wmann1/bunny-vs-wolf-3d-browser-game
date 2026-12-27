@@ -42,6 +42,7 @@ export function hurtBunny() {
 
 /** The bunny struck the wolf. Only a Bunny Boss can land the final blow. */
 export function hitWolf(damage: number, knock: number, stun: number, label: string) {
+  if (game().fx.includes('BUNNYPOWER')) { damage *= 2.5; knock *= 1.3 }
   const b = G.bunny
   const w = G.wolf
   const stage = game().stage
@@ -67,36 +68,38 @@ export function collect(x: number, z: number, gold: boolean) {
   const combo = G.comboTimer > 0 ? Math.min(s.combo + 1, 5) : 1
   G.comboTimer = 4.5
   const growth = Math.min(STAGES[4].need, s.growth + (gold ? 2 : 1))
-  const stage = stageFor(growth)
   const wasHurt = s.health < MAX_HEALTH
-  const grew = stage > s.stage
-  const heals = gold || stage === 4 || grew
-  s.set({
-    carrots: s.carrots + 1, growth, combo, stage,
-    health: heals ? Math.min(MAX_HEALTH, s.health + 1) : s.health,
-  })
-  b.targetScale = scaleFor(growth)
+  const heals = gold || stageFor(growth) === 4 || stageFor(growth) > s.stage
+  s.set({ carrots: s.carrots + 1, combo, health: heals ? Math.min(MAX_HEALTH, s.health + 1) : s.health })
   b.munchT = 0
   addScore((gold ? 300 : 100) * combo, x, z, combo > 1 ? `x${combo}` : '', gold ? 'gold' : 'score', 1.2)
   if (heals && wasHurt) bus.emit('float', { x, y: 2.3, z, text: '+1 heart', kind: 'heal' })
+  growTo(growth)
   bus.emit('collect', { x, z, gold, combo })
+}
 
-  if (grew) {
-    const def = STAGES[stage]
-    b.growT = 0
-    b.invuln = Math.max(b.invuln, 1.5)
-    b.cdAction = b.cdDash = 0
-    game().set({ banner: { id: G.time, title: def.name, sub: def.unlock } })
-    bus.emit('stage', { x: b.x, z: b.z, stage })
-    bus.emit('shake', { power: 0.35 + stage * 0.08 })
-    // The growth burst shoves the wolf back, buying a moment to enjoy it.
-    const w = G.wolf
-    const d = Math.hypot(w.x - b.x, w.z - b.z) || 1
-    if (d < 7) {
-      w.kx = ((w.x - b.x) / d) * 11
-      w.kz = ((w.z - b.z) / d) * 11
-      setWolf('stunned', 0.9)
-    }
+/** Sets growth points, celebrating if that crosses into a new stage. */
+export function growTo(growth: number) {
+  const b = G.bunny
+  const stage = stageFor(growth)
+  const grew = stage > game().stage
+  game().set({ growth, stage })
+  b.targetScale = scaleFor(growth)
+  if (!grew) return
+  const def = STAGES[stage]
+  b.growT = 0
+  b.invuln = Math.max(b.invuln, 1.5)
+  b.cdAction = b.cdDash = 0
+  game().set({ banner: { id: G.time, title: def.name, sub: def.unlock } })
+  bus.emit('stage', { x: b.x, z: b.z, stage })
+  bus.emit('shake', { power: 0.35 + stage * 0.08 })
+  // The growth burst shoves the wolf back, buying a moment to enjoy it.
+  const w = G.wolf
+  const d = Math.hypot(w.x - b.x, w.z - b.z) || 1
+  if (d < 7) {
+    w.kx = ((w.x - b.x) / d) * 11
+    w.kz = ((w.z - b.z) / d) * 11
+    setWolf('stunned', 0.9)
   }
 }
 
@@ -133,7 +136,8 @@ export function endRun(result: 'victory' | 'gameover') {
     setWolf('gloat', 99)
     bus.emit('defeat', {})
   }
-  const best = Math.max(s.best, score)
+  const best = s.assisted ? s.best : Math.max(s.best, score)
   if (best > s.best) save('bvw.best', String(best))
   s.set({ phase: result, score, best, banner: null })
+  bus.emit('ended', { won: result === 'victory', score })
 }

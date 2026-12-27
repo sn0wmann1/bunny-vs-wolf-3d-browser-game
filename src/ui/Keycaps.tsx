@@ -33,6 +33,7 @@ function Key({ c, label, sub, wide, locked, cool }: {
 export function Keycaps() {
   const stage = useGame((s) => s.stage)
   const def = STAGES[stage]
+  const noDash = useGame((s) => s.stage < 2 && !s.fx.includes('SUPERDASH'))
   return (
     <div className="keys" aria-label="Keyboard controls">
       <div className="keys-move">
@@ -44,7 +45,7 @@ export function Keycaps() {
       <div className="keys-act">
         <div className="keys-row">
           <Key c="pause" label="Esc" wide="esc" />
-          <Key c="dash" label="Shift" sub="Dash" wide="shift" locked={stage < 2} cool={() => G.bunny.cdDash / 1.5} />
+          <Key c="dash" label="Shift" sub="Dash" wide="shift" locked={noDash} cool={() => G.bunny.cdDash / 1.5} />
         </div>
         <Key c="action" label="Space" sub={def.action} wide="space" cool={() => G.bunny.cdAction / def.actionCooldown} />
       </div>

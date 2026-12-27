@@ -15,6 +15,7 @@ import { buildWolf } from '../models/wolf'
 import { G } from '../sim/state'
 import { step } from '../sim/step'
 import { GROUP } from './Colliders'
+import { costumes } from './costumes'
 
 const HALF = 0.5
 const SOLID = interactionGroups(GROUP.actor, [GROUP.scenery, GROUP.actor, GROUP.prop])
@@ -40,6 +41,7 @@ export function Characters() {
   const blobs = useRef<THREE.Group>(null)
   const bunny = useMemo(buildBunny, [])
   const wolf = useMemo(buildWolf, [])
+  const dress = useMemo(() => costumes(bunny, wolf), [bunny, wolf])
   const blob = useMemo(blobTexture, [])
 
   // The simulation runs inside Rapier's fixed step: read positions, think, write velocities.
@@ -79,8 +81,9 @@ export function Characters() {
     const dt = Math.min(delta, 0.05)
     if (game().phase !== 'paused' && G.hitStop <= 0) {
       animateBunny(bunny, dt)
-      animateWolf(wolf, dt)
+      if (!game().fx.includes('FROZENWORLD')) animateWolf(wolf, dt)
     }
+    dress(dt)
     bunnyVis.current!.getWorldPosition(drawn.bunny).setY(0)
     wolfVis.current!.getWorldPosition(drawn.wolf).setY(0)
 

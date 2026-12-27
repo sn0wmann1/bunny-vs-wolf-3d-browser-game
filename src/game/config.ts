@@ -6,6 +6,8 @@ export const ISLAND_RADIUS = 14
 export const TABLE_Y = -8.6
 export const MAX_HEALTH = 4
 export const CARROTS_ON_FIELD = 5
+/** Most carrots that can exist at once, cheat codes included. */
+export const CARROTS_MAX = 28
 
 export type Stage = 1 | 2 | 3 | 4
 

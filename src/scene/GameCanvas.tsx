@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { game, useGame } from '../game/store'
 import { CameraRig } from './CameraRig'
 import { Carrots } from './Carrots'
+import { CheatFX } from './CheatFX'
 import { Characters } from './Characters'
 import { Props, StaticColliders } from './Colliders'
 import { Decor } from './Decor'
@@ -15,6 +16,7 @@ import { Particles } from './Particles'
 import { PostFX } from './PostFX'
 import { QualityGovernor } from './QualityGovernor'
 import { ScreenOverlay } from './ScreenOverlay'
+import { Secrets } from './Secrets'
 import { Snowland } from './Snowland'
 import { Tabletop } from './Tabletop'
 
@@ -46,6 +48,8 @@ export function GameCanvas() {
         <Island textureSize={q.ground} />
         <Decor dense={quality !== 'low'} />
         <Grass count={q.grass} />
+        <CheatFX />
+        <Secrets />
         <Snowland flakes={q.flakes} />
         <Physics timeStep={1 / 60} paused={paused} gravity={[0, -18, 0]}>
           <StaticColliders />

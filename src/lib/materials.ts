@@ -41,6 +41,9 @@ export function snowyMaterial(key: string, params: THREE.MeshStandardMaterialPar
   return mat
 }
 
+/** Night falling on the table: 0-1, and seconds left of a borrowed night. */
+export const night = { k: 0, left: 0 }
+
 /** Soft clay with a warm fresnel rim, plus a flash uniform for hits. */
 export function characterMaterial() {
   const uniforms = { uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color('#ffffff') } }

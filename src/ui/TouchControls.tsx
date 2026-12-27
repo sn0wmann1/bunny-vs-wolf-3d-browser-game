@@ -88,12 +88,13 @@ function TouchButton({ c, className, label, locked, cool, children }: {
 export function TouchControls() {
   const stage = useGame((s) => s.stage)
   const def = STAGES[stage]
+  const noDash = useGame((s) => s.stage < 2 && !s.fx.includes('SUPERDASH'))
   const Icon = actionIcon[def.action]
   return (
     <div className="touch">
       <Joystick />
-      <TouchButton c="dash" className="tbtn-dash" label="Dash" locked={stage < 2} cool={() => G.bunny.cdDash / 1.5}>
-        {stage < 2 ? <LockIcon /> : <DashIcon />}
+      <TouchButton c="dash" className="tbtn-dash" label="Dash" locked={noDash} cool={() => G.bunny.cdDash / 1.5}>
+        {noDash ? <LockIcon /> : <DashIcon />}
       </TouchButton>
       <TouchButton c="action" className={`tbtn-action act-${def.action}`} label={def.action} cool={() => G.bunny.cdAction / def.actionCooldown}>
         <Icon />
