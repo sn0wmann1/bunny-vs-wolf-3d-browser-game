@@ -8,7 +8,10 @@ test.describe('playing', () => {
 
   test('a new player gets through the introduction and plays', async ({ page }) => {
     const { calls, errors } = await open(page, SITE)
-    await page.locator('.start .btn-big').click()
+    const start = page.locator('.start .btn-big')
+    await expect(start).toHaveText('Play', { timeout: 120_000 })
+    // The button pulses for ever, so don't wait for it to hold still. This is still a real click.
+    await start.click({ force: true })
     await expect(page.locator('.intro')).toBeVisible()
     // Story, name, fur, then three cards about the controls. Each step replaces the button before it.
     const next = page.locator('.intro .btn-big, .tut .btn-big')
