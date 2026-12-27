@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { ChaosId, ChaosLevel } from './chaosData'
 import type { CodeId } from './codes'
 import { MAX_HEALTH, type Stage } from './config'
+import type { WinParts } from './scoring'
 
 export type Lang = 'en' | 'ckb' | 'bad'
 export type Phase = 'menu' | 'tutorial' | 'playing' | 'paused' | 'gameover' | 'victory'
@@ -18,6 +19,9 @@ interface GameStore {
   growth: number
   stage: Stage
   score: number
+  /** How the last win added up. */
+  parts: WinParts | null
+  /** Season 2 records. Season 1's stay untouched under their old names. */
   best: number
   chaosBest: number
   combo: number
@@ -76,8 +80,10 @@ const coarse = matchMedia('(pointer: coarse)').matches
 const forced = new URLSearchParams(location.search).get('quality') as Quality | null
 export const qualityLocked = forced === 'high' || forced === 'medium' || forced === 'low'
 
+export const BEST_KEYS = { best: 'bvw.s2.best', chaosBest: 'bvw.s2.chaosBest' }
+
 export const FRESH_RUN = {
-  health: MAX_HEALTH, carrots: 0, growth: 0, stage: 1 as Stage, score: 0, combo: 0,
+  health: MAX_HEALTH, carrots: 0, growth: 0, stage: 1 as Stage, score: 0, combo: 0, parts: null as WinParts | null,
   wolfHp: 100, time: 0, banner: null, chaos: [] as ChaosId[], fakeWin: false, patience: null,
 }
 
@@ -85,8 +91,8 @@ export const useGame = create<GameStore>((set) => ({
   ready: false,
   phase: 'menu',
   ...FRESH_RUN,
-  best: Number(read('bvw.best') ?? 0) || 0,
-  chaosBest: Number(read('bvw.chaosBest') ?? 0) || 0,
+  best: Number(read(BEST_KEYS.best) ?? 0) || 0,
+  chaosBest: Number(read(BEST_KEYS.chaosBest) ?? 0) || 0,
   mode: 'normal',
   chaosLevel: (Math.min(3, Math.max(1, Number(read('bvw.chaosLevel')) || 1)) as ChaosLevel),
   chaosMenu: false,

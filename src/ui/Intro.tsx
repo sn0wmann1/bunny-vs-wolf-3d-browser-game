@@ -3,7 +3,6 @@ import { LangPicker } from './LangPicker'
 import { Rich } from './Rich'
 import { useEffect, useState, type FormEvent } from 'react'
 import { bus } from '../game/bus'
-import { online } from '../game/global'
 import { cleanNick, ownedSkins, useProfile } from '../game/profile'
 import { skinOf } from '../game/skins'
 import { finishIntro, game, seenTutorial, useGame } from '../game/store'
@@ -77,7 +76,7 @@ export function Intro({ mode }: { mode: 'normal' | 'chaos' }) {
                 <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="5" fill="none" stroke="currentColor" strokeWidth="3.500" /><g fill="currentColor"><circle cx="11.500" cy="11.500" r="2.300" /><circle cx="20.500" cy="11.500" r="2.300" /><circle cx="16" cy="16" r="2.300" /><circle cx="11.500" cy="20.500" r="2.300" /><circle cx="20.500" cy="20.500" r="2.300" /></g></svg>
               </button>
             </div>
-            <p id="intro-hint">{t(online ? 'Everyone sees this on the leaderboard, so use a nickname, not your real name.' : 'You can change it any time on your profile page.')}</p>
+            <p id="intro-hint">{t('Leaderboards may show this name, so use a nickname, not your real name.')}</p>
           </form>
         )}
         {step === 2 && (

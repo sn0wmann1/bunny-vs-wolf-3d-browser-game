@@ -51,30 +51,45 @@ and a narrator who is not on your side. Three difficulties change the pace and t
   It starts switched on for people whose device asks for reduced motion.
 - Events, difficulties and narrator lines are data in `src/game/chaosData.ts`; the rules are in `src/sim/chaos.ts`.
 
-## Global leaderboard (optional)
+## Scoring: Season 2
 
-**Without setup the game uses the local leaderboard only**, and says so on the Ranks page. To switch on
-shared daily and all-time rankings, for Normal and Chaos separately, with a free [Supabase](https://supabase.com) project:
+Any win beats any loss, and fast, clean wins score highest. The rules are in `src/game/scoring.ts`.
 
-1. Run `supabase/migrations/20261227000000_leaderboard.sql` in the project's SQL editor (or `supabase db push`).
-2. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the *anon* or *publishable* key) in `.env.local`
-   for development and in the host's environment variables for builds, then rebuild. See `.env.example`.
+| Part | Points |
+|---|---|
+| Growing | 60 per growth point, times a combo of up to 3. Stops at Bunny Boss. At most 3,500 |
+| Dodge, bonk | 40 each for the first 15, 120 each for the first 6 |
+| Win | 5,000 |
+| Speed | 40 for every second under three minutes |
+| Bites taken | 1,500 for none, 1,000 for one, 500 for two |
+| Chaos, winners only | 50 per event (first 10), 1,000 for the boss, then the whole score times the difficulty |
+
+A Bunny Boss gets no points from carrots and can win back only two hearts. After a minute as Boss the wolf gets faster
+every 15 seconds. Runs of over ten minutes are just for fun.
+
+## Leaderboards
+
+- **Season 2** is kept on this device. It stays off the global board until a server can check every run:
+  see [docs/anti-cheat.md](docs/anti-cheat.md).
+- **Season 1** has ended. Its scores, online and on the device, can still be viewed and are never changed by the game.
+
+The Season 1 board is optional. It needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the *anon* or *publishable*
+key) in `.env.local` or the host's settings, and a [Supabase](https://supabase.com) project with
+`supabase/migrations/20261227000000_leaderboard.sql`. Without them the game shows this device's boards only.
 
 Never use a service-role or secret key: everything named `VITE_…` ends up in the public JavaScript.
 
-How it stays fair:
+## Tests
 
-- Players are anonymous. The browser makes up a random secret and the server stores only its hash, next
-  to the nickname and run totals. A daily-salted hash of the network address is kept for rate limiting.
-- The tables cannot be read or written from outside. Three database functions are the only way in.
-- Each run needs a one-time ticket issued when it starts. The server refuses reused or foreign tickets, runs
-  longer than the time that really passed, impossible carrots, sizes or scores, and too many attempts.
-- Runs that used a code are never sent. Boards show each player's best run; days start at midnight UTC.
-- The game runs in the browser, so these checks stop impossible scores, not a determined forger with a
-  believable one. Hide a row with `update game_private.runs set hidden = true where id = '…'`.
-- If scoring in `src/game/config.ts` or `src/sim` changes, adjust the limits in `submit_run` to match.
+```bash
+npm run typecheck
+npm test                 # scoring, rules, bots, saves, translations, and the SQL on an in-memory Postgres
+npx playwright install chromium
+npm run test:browser     # the real game in a browser: scores, boards, screen sizes, offline play
+```
 
-If the server cannot be reached, runs stay on the device and are sent the next time the Ranks page opens.
+GitHub runs all of it on every push. No test contacts a real database. The bots in `tests/unit/bots.ts` play the real rules
+without a screen: run them after any change to balance.
 
 ## Install on a phone
 
@@ -92,7 +107,7 @@ from the menu, never in the middle of a run.
 offline from the first launch. The app does not update itself from the website: publish a new version for each release.
 
 1. Install Node 24 or newer, Java 21 and the Android SDK (or Android Studio).
-2. For the online leaderboard, put the two `VITE_SUPABASE_…` settings in `.env.android.local`.
+2. For the Season 1 leaderboard, put the two `VITE_SUPABASE_…` settings in `.env.android.local`.
 3. Create `android/keystore.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword` for your
    upload key. Git ignores both files and the key. Never commit them.
 4. Raise `versionCode` and `versionName` in `android/app/build.gradle`.
@@ -110,6 +125,7 @@ The store texts, pictures and form answers are in `store/`. The privacy policy i
 - `src/ui`: HUD, keycaps, touch controls, screens
 - `src/pwa`: service worker, install prompt and the Android back button
 - `src/audio`: synthesised sound effects, ambience and music
+- `tests`: rules and bots (`unit`), the real game (`browser`)
 
 Balance lives in `src/game/config.ts`. Obstacles live in `src/game/layout.ts`; colliders, wolf
 steering, carrot spawning and visuals all read from that one list.

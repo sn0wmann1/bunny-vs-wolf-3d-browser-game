@@ -1,7 +1,9 @@
 import { bus } from '../game/bus'
 import { beginRunCheats, clearTimed, tickCheats } from '../game/cheats'
-import { CAM_YAW } from '../game/config'
+import { CAM_YAW, FURY } from '../game/config'
 import { input } from '../game/input'
+import { t } from '../game/lang'
+import { RANKED_SECONDS } from '../game/scoring'
 import { FRESH_RUN, game } from '../game/store'
 import { clamp, damp, lerp, smooth, wrapAngle } from '../lib/math'
 import { updateBunny, updateGrowth } from './bunny'
@@ -52,9 +54,24 @@ export function step(dt: number) {
     if (game().phase === 'playing') updateWolf(dt)
     if (game().phase === 'playing') updateCarrots(dt)
     updateCombo(dt)
+    updateFury(dt)
     updateThreat(dt)
   } else if (phase === 'gameover') defeatStep(dt)
   else if (phase === 'victory') victoryStep(dt)
+}
+
+/** Stalling is allowed, just not comfortable, and not for the record books. */
+function updateFury(dt: number) {
+  if (game().phase !== 'playing') return
+  const crossed = (now: number, mark: number) => now >= mark && now - dt < mark
+  if (game().stage === 4) {
+    G.bossTime += dt
+    if (crossed(G.bossTime, FURY.after)) {
+      game().set({ banner: { id: G.time, title: t('The wolf is losing patience'), sub: t('It keeps getting faster. Finish it!') } })
+      bus.emit('howl', {})
+    }
+  }
+  if (crossed(G.time, RANKED_SECONDS)) bus.emit('notice', { title: t('Ten minutes!'), sub: t('This run is now just for fun.'), tone: 'locked' })
 }
 
 function updateCombo(dt: number) {
@@ -77,6 +94,7 @@ function updateThreat(dt: number) {
   if (w.state === 'prowl') { target *= 0.6; mood = 'Circling' }
   if (w.state === 'stunned') { target = 0.05; mood = 'Seeing stars' }
   if (w.state === 'retreat') { target = 0.1; mood = stage === 4 ? 'Terrified' : 'Backing off' }
+  if (G.bossTime >= FURY.after && w.state === 'chase') mood = 'Losing patience'
   if (game().fx.includes('WOLFDANCE')) { target = 0.05; mood = 'Dancing!' }
   if (game().fx.includes('FROZENWORLD')) { target = 0; mood = 'Frozen solid' }
   if (game().fx.includes('SHADOWBUNNY')) { target = 0.1; mood = 'Where did it go?' }

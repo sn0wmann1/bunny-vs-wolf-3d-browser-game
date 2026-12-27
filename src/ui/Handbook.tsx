@@ -5,7 +5,7 @@ import { CODES, MAX_LEVEL } from '../game/codes'
 import { STAGES, type Stage } from '../game/config'
 import { cleanNick, levelFor, useProfile, xpAt, xpStep, ownedSkins } from '../game/profile'
 import { AWARDS, EGGS, todaysChallenges } from '../game/progress'
-import { ranking, useRuns } from '../game/runs'
+import { ranking, useRuns, type Season } from '../game/runs'
 import { fetchBoard, online, type Row } from '../game/global'
 import { HATS, type HatId } from '../game/hats'
 import { SKINS, type Skin } from '../game/skins'
@@ -49,41 +49,44 @@ const Seg = <T extends string>({ label, value, options, onPick }: { label: strin
 )
 
 function Ranks() {
-  const { runs, last } = useRuns()
+  const { runs, season1, last } = useRuns()
+  const [season, setSeason] = useState<Season>(2)
   const [mode, setMode] = useState<Mode>(() => game().mode)
   const [span, setSpan] = useState<'all' | 'day'>('all')
-  const [where, setWhere] = useState<'world' | 'here'>(online ? 'world' : 'here')
+  const [where, setWhere] = useState<'world' | 'here'>('world')
   const [world, setWorld] = useState<Row[] | 'loading' | 'failed'>('loading')
-  const daily = span === 'day'
+  // Season 1 is over: only its all-time tables are worth showing.
+  const daily = season === 2 && span === 'day'
+  const remote = online && season === 1 && where === 'world'
   useEffect(() => {
-    if (where !== 'world') return
+    if (!remote) return
     let live = true
     setWorld('loading')
     fetchBoard(mode, daily).then((r) => { if (live) setWorld(r) }, () => { if (live) setWorld('failed') })
     return () => { live = false }
-  }, [mode, daily, where, last])
-  const mine = useMemo(() => ranking(runs, daily, mode).map((r, i): Row => ({ ...r, place: i + 1, you: r.id === last })), [runs, daily, mode, last])
-  const list = where === 'here' ? mine : Array.isArray(world) ? world : []
-  const note = where === 'here'
-    ? online ? 'Runs played in this browser.' : 'The best runs played in this browser. Global rankings switch on once an online scoreboard is connected.'
-    : 'Everyone, everywhere. No sign-up: you appear under your nickname. Days start at midnight UTC.'
+  }, [mode, daily, remote])
+  const mine = useMemo(() => ranking(season === 1 ? season1 : runs, daily, mode, season).map((r, i): Row => ({ ...r, place: i + 1, you: r.id === last })), [runs, season1, season, daily, mode, last])
+  const list = !remote ? mine : Array.isArray(world) ? world : []
+  const note = season === 2 ? 'Season 2 scores stay on this device for now. The global board returns once every run can be properly checked.'
+    : 'Season 1 has ended. Its scores are kept here to look at.'
   return (
     <>
       <div className="filters">
+        <Seg label="Season" value={String(season)} options={[['2', 'Season 2'], ['1', 'Season 1']]} onPick={(v) => setSeason(v === '1' ? 1 : 2)} />
         <Seg label="Mode" value={mode} options={[['normal', 'Normal'], ['chaos', 'Chaos']]} onPick={setMode} />
-        <Seg label="Period" value={span} options={[['all', 'All time'], ['day', 'Today']]} onPick={setSpan} />
-        {online && <Seg label="Where" value={where} options={[['world', 'Global'], ['here', 'This device']]} onPick={setWhere} />}
+        {season === 2 && <Seg label="Period" value={span} options={[['all', 'All time'], ['day', 'Today']]} onPick={setSpan} />}
+        {online && season === 1 && <Seg label="Where" value={where} options={[['world', 'Global'], ['here', 'This device']]} onPick={setWhere} />}
       </div>
       <div className="book-lead"><p>{t(note)} {t('Runs that used codes are never ranked.')}</p></div>
-      {where === 'world' && world === 'loading' ? <p className="empty" role="status">{t('Asking around…')}</p>
-        : where === 'world' && world === 'failed' ? <p className="empty" role="status">{t('Cannot reach the scoreboard right now. Your runs are safe on this device.')}</p>
-          : list.length === 0 ? <p className="empty">{t(daily ? 'No runs today. Go and make some history!' : 'No runs yet. Go and make some history!')}</p> : (
-            <ol className="ranks" key={`${mode}${span}${where}`}>
+      {remote && world === 'loading' ? <p className="empty" role="status">{t('Asking around…')}</p>
+        : remote && world === 'failed' ? <p className="empty" role="status">{t('Cannot reach the scoreboard right now. Your runs are safe on this device.')}</p>
+          : list.length === 0 ? <p className="empty">{t(season === 1 ? 'No Season 1 runs here.' : daily ? 'No runs today. Go and make some history!' : 'No runs yet. Go and make some history!')}</p> : (
+            <ol className="ranks" key={`${season}${mode}${span}${where}`}>
               {list.map((r, i) => (
                 <li key={r.id} className={`${r.place < 4 ? `top top${r.place}` : ''} ${r.you ? 'mine' : ''}`} style={{ animationDelay: `${Math.min(i, 12) * 0.035}s` }}>
                   <span className="rank">{r.place}</span>
                   <div>
-                    <b><bdi>{r.name}</bdi></b>{where === 'here' && i === 0 && !daily && <em>{t('Personal best')}</em>}{r.you && <em className="new">{t(where === 'here' ? 'Latest run' : 'You')}</em>}
+                    <b><bdi>{r.name}</bdi></b>{!remote && i === 0 && !daily && <em>{t('Personal best')}</em>}{r.you && <em className="new">{t(!remote ? 'Latest run' : 'You')}</em>}
                     <small>{mode === 'chaos' && `${t(DIFFICULTY[r.level].name)} · `}{t(STAGES[r.stage as Stage]?.name ?? '')} · {t('{n} carrots', { n: r.carrots })} · {clock(r.time)}{r.won ? ` · ${t('Wolf flattened')}` : ''} · {day(r.at)}</small>
                   </div>
                   <strong>{num(r.score)}</strong>
@@ -200,7 +203,7 @@ function ProfilePage() {
   const [nick, setNick] = useState(p.nick)
   const commit = () => { const n = cleanNick(nick).trim() || p.nick; setNick(n); useProfile.setState({ nick: n }) }
   const stats: [string, string | number][] = [
-    ['High score', num(p.best)], ['Total XP', num(p.xp)], ['Carrots', num(p.carrots)], ['Wolf defeats', p.wins],
+    ['High score', num(p.best2)], ['Total XP', num(p.xp)], ['Carrots', num(p.carrots)], ['Wolf defeats', p.wins],
     ['Longest run', clock(p.bestTime)], ['Biggest size', t(STAGES[p.bestStage as Stage]?.name.replace(' Bunny', '').replace('Bunny ', '') ?? '-')],
     ['Awards', `${p.awards.length}/${Object.keys(AWARDS).length}`], ['Secrets', `${p.eggs.length}/${Object.keys(EGGS).length}`], ['Codes', `${lvl}/${CODES.length}`],
   ]
@@ -214,11 +217,12 @@ function ProfilePage() {
       </div>
       <XpBar />
       <dl className="stats">{stats.map(([k, v]) => <div key={k}><dt>{t(k)}</dt><dd>{v}</dd></div>)}</dl>
-      {p.chaosRuns > 0 && <dl className="stats"><div><dt>{t('Chaos best')}</dt><dd>{num(p.chaosBest)}</dd></div><div><dt>{t('Chaos runs')}</dt><dd>{p.chaosRuns}</dd></div><div><dt>{t('Chaos wins')}</dt><dd>{p.chaosWins}</dd></div></dl>}
+      {p.chaosRuns > 0 && <dl className="stats"><div><dt>{t('Chaos best')}</dt><dd>{num(p.chaosBest2)}</dd></div><div><dt>{t('Chaos runs')}</dt><dd>{p.chaosRuns}</dd></div><div><dt>{t('Chaos wins')}</dt><dd>{p.chaosWins}</dd></div></dl>}
+      {(p.best > 0 || p.chaosBest > 0) && <p className="empty">{t('Season 1 bests')}: {[p.best > 0 && `${t('Normal')} ${num(p.best)}`, p.chaosBest > 0 && `${t('Chaos')} ${num(p.chaosBest)}`].filter(Boolean).join(' · ')}</p>}
       <Wardrobe />
       <h3>{t("Today's challenges")}</h3>
       <ul className="tasks">{todaysChallenges().map((c) => <li key={c.id} className={p.daily.done.includes(c.id) ? 'got' : ''}>{t(c.text)}<b>{p.daily.done.includes(c.id) ? t('Done') : '+60 XP'}</b></li>)}</ul>
-      <p className="empty">{t('Saved in this browser. Clearing site data erases it.')}{online && ` ${t('Ranked runs are also sent, with your nickname, to the global leaderboard.')}`}</p>
+      <p className="empty">{t('Saved in this browser. Clearing site data erases it.')}</p>
     </>
   )
 }

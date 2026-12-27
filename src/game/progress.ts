@@ -5,8 +5,8 @@ import { MAX_HEALTH } from './config'
 import { input } from './input'
 import { dayOf, level, levelFor, profile, useProfile, ownedSkins } from './profile'
 import { EVENTS } from './chaosData'
-import { openRun, sendRun } from './global'
-import { addRun, useRuns } from './runs'
+import { addRun } from './runs'
+import { ranked } from './scoring'
 import { game, useGame } from './store'
 import { G } from '../sim/state'
 
@@ -67,7 +67,7 @@ const XP = { carrot: 5, gold: 10, dodge: 6, win: 120, tick: 3, challenge: 60, eg
 const CAP = { carrots: 200, dodge: 60, survive: 72, trouble: 64 }
 const TICK = 5
 
-const fresh = () => ({ id: '', carrots: 0, golds: 0, dodges: 0, bonks: 0, hurt: false, won: false, xp: { carrots: 0, dodge: 0, survive: 0, trouble: 0 }, total: 0 })
+const fresh = () => ({ id: '', carrots: 0, dodges: 0, bonks: 0, hurt: false, won: false, xp: { carrots: 0, dodge: 0, survive: 0, trouble: 0 }, total: 0 })
 let run = fresh()
 let pauses: number[] = []
 
@@ -154,13 +154,11 @@ export function installProgress(): () => void {
       run = fresh()
       run.id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
       game().set({ resume: false })
-      useRuns.setState({ sent: null })
     }),
-    bus.on('begin', () => { if (!game().assisted) openRun(game().mode, game().chaosLevel) }),
     bus.on('collect', ({ gold }) => {
       if (!fair()) return
       run.carrots++
-      if (gold) { run.golds++; findEgg('gold') }
+      if (gold) findEgg('gold')
       useProfile.setState((p) => ({ carrots: p.carrots + 1 }))
       capped('carrots', gold ? XP.gold : XP.carrot, 'Carrot')
       if (!classic()) return
@@ -178,19 +176,17 @@ export function installProgress(): () => void {
       run.won = won
       const s = game()
       const entry = { id: run.id, name: profile().nick, score, stage: s.stage, carrots: s.carrots, won, time: s.time, at: Date.now(), mode: s.mode, level: s.chaosLevel }
-      addRun(entry)
-      useRuns.setState({ sent: null })
-      const id = run.id
-      void sendRun(entry, run.golds).then((sent) => { if (run.id === id) useRuns.setState({ sent }) })
+      const record = ranked(s.time) ? score : 0
+      if (record) addRun(entry)
       if (won) gain(XP.win, 'Wolf defeated')
       if (chaotic()) {
-        useProfile.setState((p) => ({ chaosRuns: p.chaosRuns + 1, chaosWins: p.chaosWins + (won ? 1 : 0), chaosBest: Math.max(p.chaosBest, score) }))
+        useProfile.setState((p) => ({ chaosRuns: p.chaosRuns + 1, chaosWins: p.chaosWins + (won ? 1 : 0), chaosBest2: Math.max(p.chaosBest2, record) }))
         if (won) award('chaoswin')
         if (won && s.chaosLevel === 3) award('uninstall')
         return
       }
       useProfile.setState((p) => ({
-        runs: p.runs + 1, wins: p.wins + (won ? 1 : 0), best: Math.max(p.best, score),
+        runs: p.runs + 1, wins: p.wins + (won ? 1 : 0), best2: Math.max(p.best2, record),
         bestStage: Math.max(p.bestStage, s.stage), bestTime: Math.max(p.bestTime, s.time),
       }))
       if (won) {

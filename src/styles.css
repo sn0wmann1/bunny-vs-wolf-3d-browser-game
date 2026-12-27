@@ -221,6 +221,7 @@ kbd { display: inline-block; min-width: 27px; margin: 0 2px; padding: 2px 7px 4p
 .final { margin: 4px 0 12px; }
 .final b { display: block; font: 50px/1 var(--display); }
 .final span { font-weight: 600; color: var(--leaf-deep); }
+.sum { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 10px; margin: -6px 0 10px; font-size: 14px; }
 dl { display: flex; justify-content: space-between; margin: 0 0 20px; padding: 10px 6px; border-block: 2.5px dashed var(--edge); }
 dl div { flex: 1; }
 dt { font-size: 14px; }
@@ -506,7 +507,7 @@ dd { margin: 0; font: 22px/1.2 var(--display); }
   .lv-card { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; text-align: start; width: min(440px, 90vw); padding: 10px 16px; align-items: center; }
   .lv-art { grid-row: 1 / 4; width: 76px; height: 76px; padding: 10px; margin: 0; }
 }
-@media (max-height: 350px) { .earned { display: none } }
+@media (max-height: 350px) { .earned, .sum { display: none } }
 @media (max-height: 520px) and (max-width: 620px) { .tiles svg { display: none } }
 @media (prefers-reduced-motion: reduce) {
   .rays, .lv-art, .shut .code-art svg, .book nav svg, .r-Legendary .code-art { animation: none !important }
@@ -698,6 +699,10 @@ dd { margin: 0; font: 22px/1.2 var(--display); }
   .rtl :is(.ending, .tut) .btn-big { font-size: 21px; }
 }
 @media (max-width: 375px) { .rtl .ending .col { flex-wrap: wrap; } }
+@media (max-width: 340px) {
+  .ranks em { display: table; margin: 2px 0; }
+  .ending h2 + p { display: none; }
+}
 .legal { margin: 18px 0 0; text-align: center; font-size: 14px; }
 .legal a { display: inline-block; padding: 10px 14px; color: inherit; }
 @media (max-width: 480px) {

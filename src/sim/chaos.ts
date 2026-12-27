@@ -5,7 +5,7 @@ import { CARROTS_MAX, WOLF } from '../game/config'
 import { isFree } from '../game/layout'
 import { game } from '../game/store'
 import { damp } from '../lib/math'
-import { addScore, hurtBunny, setWolf } from './combat'
+import { hurtBunny, score, setWolf } from './combat'
 import { G } from './state'
 
 export interface Clone { x: number; z: number; yaw: number; t: number }
@@ -101,7 +101,7 @@ function finish(id: ChaosId) {
   if (id === 'SCRAMBLE') { C.bend = [1, 0, 0, 1]; C.swap = false }
   if (id === 'FAKEWIN') { C.freeze = 0; game().set({ fakeWin: false }) }
   bus.emit('chaosEnd', { id, clean: id === 'LAVA' && !C.burnt })
-  if (id !== 'FAKEWIN') addScore(150, G.bunny.x, G.bunny.z, 'SURVIVED', 'dodge', 2.4)
+  if (id !== 'FAKEWIN') score({ events: G.tally.events + 1 }, G.bunny.x, G.bunny.z, 'SURVIVED', 'dodge', 2.4)
 }
 
 /** The player believed it. Or time ran out. */
@@ -234,7 +234,7 @@ function clones(dt: number) {
     c.z += (dz / d - (dx / d) * wob) * v
     if (d > b.radius + 0.85) return true
     bus.emit('poof', c)
-    if (b.action !== 'none') addScore(75, c.x, c.z, 'POP!', 'hit', 2)
+    if (b.action !== 'none') score({}, c.x, c.z, 'POP!', 'hit', 2)
     else {
       b.kx = (dx / d) * 9
       b.kz = (dz / d) * 9
@@ -266,7 +266,8 @@ export function betrayed(x: number, z: number): boolean {
   b.kx = ((b.x - x) / d) * 10
   b.kz = ((b.z - z) / d) * 10
   G.comboTimer = 0
-  game().set({ combo: 0, score: Math.max(0, game().score - 100) })
+  game().set({ combo: 0 })
+  score({ growth: Math.max(0, G.tally.growth - 100) }, x, z)
   bus.emit('float', { x, y: 1.6, z, text: t('CHOMP! -100'), kind: 'hurt' })
   bus.emit('traitor', { x, z })
   bus.emit('shake', { power: 0.35 })
@@ -340,7 +341,7 @@ function smash() {
     w.kz = (w.z - o.z) * 6
     w.hitT = 0
     setWolf('stunned', 1.6)
-    addScore(300, w.x, w.z, 'WRONG CLICK!', 'hit', 2.4)
+    score({}, w.x, w.z, 'WRONG CLICK!', 'hit', 2.4)
     bus.emit('bossTaunt', { wolf: true })
   } else if (lost) bus.emit('bossTaunt', { wolf: false })
   const patience = Math.max(0, (game().patience ?? 0) - lost)
@@ -349,7 +350,7 @@ function smash() {
   C.boss = null
   game().set({ patience: null })
   shout('They quit!', 'All carrots are golden. HR has been informed.')
-  addScore(2500, b.x, b.z, 'RAGE QUIT', 'gold', 2.6)
+  score({ boss: true }, b.x, b.z, 'RAGE QUIT', 'gold', 2.6)
   for (const c of G.carrots) { c.gold = true; bus.emit('sprout', c) }
   bus.emit('boss', { on: false, won: true })
 }

@@ -12,13 +12,14 @@
 <h2>What stays on your device</h2>
 <p>Your settings, language, level, awards, secrets and past runs. Android may include them in your own device backup. Clearing the site or app data deletes them.</p>
 <h2>What is sent to the online leaderboard</h2>
-<p>If you have an internet connection, each run played without cheat codes sends:</p>
+<p>The current version sends no scores: Season 2 results stay on your device. When you open the Season 1 leaderboard, the game asks the server for it, with your player code if you have one, to mark your rows.</p>
+<p>Earlier versions, including Android app 1.0.2 and older, send this after each run played without cheat codes, if there is an internet connection:</p>
 <ul>
 <li>the nickname you chose, or a made-up one if you chose none</li>
 <li>the result: mode, score, carrots, size, time, and whether you won</li>
 <li>a random player code made by the game. Only a scrambled form (a hash) of it is stored, to show which scores are yours</li>
 </ul>
-<p>Your nickname and result are public on the leaderboard, so please do not use your real name. To limit abuse, the server also stores a scrambled form of your network address. It changes every day and is never shown.</p>
+<p>A nickname and result sent this way are public on the Season 1 leaderboard, so please do not use your real name. To limit abuse, the server also stores a scrambled form of your network address. It changes every day and is never shown.</p>
 <h2>Who handles it</h2>
 <p>The leaderboard runs on Supabase and the website on Vercel. They process connection data, such as network addresses, to provide their service. We do not sell your data or share it with advertisers. Data is encrypted while it is sent.</p>
 <h2>How long it is kept, and deleting it</h2>

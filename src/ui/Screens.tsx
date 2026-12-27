@@ -2,9 +2,9 @@ import { num, t } from '../game/lang'
 import { Rich } from './Rich'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useRuns } from '../game/runs'
 import { bus } from '../game/bus'
 import { STAGES } from '../game/config'
+import { POINTS, ranked, type WinParts } from '../game/scoring'
 import { findEgg, nextUnlock, runXp } from '../game/progress'
 import { levelFor, useProfile } from '../game/profile'
 import { togglePause } from '../game/input'
@@ -149,21 +149,27 @@ function Paused() {
 }
 const togglePauseQuiet = () => togglePause()
 
+/** Shows a winner where the points came from. */
+function Sum({ p }: { p: WinParts }) {
+  const rows: [string, number][] = [['Win', p.win], ['Speed', p.speed], ['Growing and dodging', p.run], ['No bites', p.clean], ['Chaos', p.chaos]]
+  return <p className="sum">{rows.filter(([, n]) => n > 0).map(([k, n]) => <span key={k}>{t(k === 'No bites' && n < POINTS.clean[0] ? 'Few bites' : k)} <b>{num(n)}</b></span>)}{p.mult > 1 && <b>×{p.mult}</b>}</p>
+}
+
 function Stats() {
   const s = useGame()
   const best = s.mode === 'chaos' ? s.chaosBest : s.best
-  const sent = useRuns((r) => r.sent)
-  const [record] = useState(() => !s.assisted && s.score > 0 && s.score >= best)
+  const [record] = useState(() => !s.assisted && ranked(s.time) && s.score > 0 && s.score >= best)
   const next = nextUnlock()
   return (
     <>
-      <div className="final"><b>{num(s.score)}</b><span>{s.assisted ? t('Assisted run: not ranked, no XP') : record ? t('New best score!') : `${t('Best')} ${num(best)}`}</span></div>
+      <div className="final"><b>{num(s.score)}</b><span>{s.assisted ? t('Assisted run: not ranked, no XP') : !ranked(s.time) ? t('Over ten minutes: just for fun') : record ? t('New best score!') : `${t('Best')} ${num(best)}`}</span></div>
+      {s.parts && <Sum p={s.parts} />}
       <dl>
         <div><dt>{t('Carrots')}</dt><dd>{s.carrots}</dd></div>
         <div><dt>{t('Time')}</dt><dd>{Math.floor(s.time / 60)}:{String(s.time % 60).padStart(2, '0')}</dd></div>
         <div><dt>{t('Size')}</dt><dd>{t(STAGES[s.stage].name.replace(' Bunny', '').replace('Bunny ', ''))}</dd></div>
       </dl>
-      {!s.assisted && <div className="earned"><XpBar /><small>{t('+{n} XP this run', { n: runXp() })}{next && `. ${t('Next code: {code}', { code: next.id })}`}{sent === 'sent' && `. ${t('On the global board!')}`}</small></div>}
+      {!s.assisted && <div className="earned"><XpBar /><small>{t('+{n} XP this run', { n: runXp() })}{next && `. ${t('Next code: {code}', { code: next.id })}`}</small></div>}
     </>
   )
 }

@@ -38,9 +38,9 @@ export const eventOf = (id: ChaosId) => EVENTS.find((x) => x.id === id)!
 export type ChaosLevel = 1 | 2 | 3
 export interface Difficulty { name: string; text: string; /** Seconds for the meter to fill by itself. */ fill: number; mult: number; stretch: number; atOnce: number; boss: number }
 export const DIFFICULTY: Record<ChaosLevel, Difficulty> = {
-  1: { name: 'Mildly rude', text: 'One bad idea at a time. Score x1.', fill: 15, mult: 1, stretch: 1, atOnce: 1, boss: 0.06 },
-  2: { name: 'Unhinged', text: 'Bad ideas, faster. Score x1.5.', fill: 10, mult: 1.5, stretch: 1.1, atOnce: 1, boss: 0.1 },
-  3: { name: 'Uninstall me', text: 'Two bad ideas at once. Score x2.', fill: 7, mult: 2, stretch: 1.2, atOnce: 2, boss: 0.16 },
+  1: { name: 'Mildly rude', text: 'One bad idea at a time. Winning score x1.', fill: 15, mult: 1, stretch: 1, atOnce: 1, boss: 0.06 },
+  2: { name: 'Unhinged', text: 'Bad ideas, faster. Winning score x1.5.', fill: 10, mult: 1.5, stretch: 1.1, atOnce: 1, boss: 0.1 },
+  3: { name: 'Uninstall me', text: 'Two bad ideas at once. Winning score x2.', fill: 7, mult: 2, stretch: 1.2, atOnce: 2, boss: 0.16 },
 }
 
 /** What the narrator says, and when. */

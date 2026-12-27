@@ -1,16 +1,20 @@
 import { t } from '../game/lang'
 import { bus, type FloatKind } from '../game/bus'
-import { BUNNY, MAX_HEALTH, STAGES, WOLF, scaleFor, stageFor } from '../game/config'
+import { BOSS_HEALS, BUNNY, MAX_HEALTH, STAGES, WOLF, scaleFor, stageFor } from '../game/config'
 import { isFree } from '../game/layout'
-import { game, save } from '../game/store'
+import { POINTS, growthPoints, ranked, runningScore, winScore, type Tally } from '../game/scoring'
+import { BEST_KEYS, game, save } from '../game/store'
 import { betrayed, chaosMult } from './chaos'
 import { G } from './state'
 
-export function addScore(points: number, x: number, z: number, label = '', kind: FloatKind = 'score', y = 1.6) {
-  const s = game()
-  points = Math.round(points * chaosMult())
-  s.set({ score: s.score + points })
-  bus.emit('float', { x, y, z, text: `${label ? t(label) + ' ' : ''}+${points}`, kind })
+/** Notes something worth points and shows whatever it really added, which is nothing once a limit is reached. */
+export function score(change: Partial<Tally>, x: number, z: number, label = '', kind: FloatKind = 'score', y = 1.6) {
+  Object.assign(G.tally, change)
+  const now = runningScore(G.tally)
+  const got = now - game().score
+  if (got) game().set({ score: now })
+  const text = [label && t(label), got > 0 && `+${got}`].filter(Boolean).join(' ')
+  if (text) bus.emit('float', { x, y, z, text, kind })
 }
 
 export function setWolf(state: typeof G.wolf.state, dur: number) {
@@ -27,6 +31,7 @@ export function hurtBunny(fromX = G.wolf.x, fromZ = G.wolf.z) {
   const health = s.health - 1
   s.set({ health, combo: 0 })
   G.comboTimer = 0
+  G.tally.bites++
   b.invuln = BUNNY.invulnAfterHit
   b.hurtT = 0
   b.action = 'none'
@@ -57,7 +62,8 @@ export function hitWolf(damage: number, knock: number, stun: number, label: stri
   if (stage === 4 && w.hp < 1) w.hp = 0
   game().set({ wolfHp: w.hp })
   bus.emit('hitWolf', { x: w.x, z: w.z, power: damage / 30 })
-  addScore(damage * 15, w.x, w.z, label, 'hit', 2.4)
+  // No points: a hit already brings the win closer.
+  score({}, w.x, w.z, label, 'hit', 2.4)
   if (w.hp <= 0) return endRun('victory')
   setWolf('stunned', stun)
   G.hitStop = 0.08
@@ -72,10 +78,13 @@ export function collect(x: number, z: number, gold: boolean, traitor = false) {
   G.comboTimer = 4.5
   const growth = Math.min(STAGES[4].need, s.growth + (gold ? 2 : 1))
   const wasHurt = s.health < MAX_HEALTH
-  const heals = gold || stageFor(growth) === 4 || stageFor(growth) > s.stage
+  const boss = s.stage === 4
+  const heals = boss ? G.bossHeals < BOSS_HEALS : gold || stageFor(growth) > s.stage
+  if (boss && heals && wasHurt) G.bossHeals++
   s.set({ carrots: s.carrots + 1, combo, health: heals ? Math.min(MAX_HEALTH, s.health + 1) : s.health })
   b.munchT = 0
-  addScore((gold ? 300 : 100) * combo, x, z, combo > 1 ? `x${combo}` : '', gold ? 'gold' : 'score', 1.2)
+  const points = growthPoints(growth - s.growth, combo)
+  score({ growth: G.tally.growth + points }, x, z, points && combo > 1 ? `x${Math.min(combo, POINTS.comboMax)}` : '', gold ? 'gold' : 'score', 1.2)
   if (heals && wasHurt) bus.emit('float', { x, y: 2.3, z, text: t('+1 heart'), kind: 'heal' })
   growTo(growth)
   bus.emit('collect', { x, z, gold, combo })
@@ -124,10 +133,11 @@ export function endRun(result: 'victory' | 'gameover') {
   const w = G.wolf
   G.phaseTime = 0
   const s = game()
-  let score = s.score
+  let final = s.score
   if (result === 'victory') {
-    // Fast wins and spare hearts are worth points.
-    score += Math.max(0, Math.round((240 - s.time) * 20)) + s.health * 500
+    const parts = winScore(G.tally, s.time, chaosMult())
+    final = parts.total
+    s.set({ parts })
     setWolf('defeated', 99)
     w.ghost = b.ghost = true
     G.finale = { x0: w.x, z0: w.z, yaw0: w.yaw, ...clearSpot(w.x, w.z) }
@@ -140,8 +150,8 @@ export function endRun(result: 'victory' | 'gameover') {
     bus.emit('defeat', {})
   }
   const key = s.mode === 'chaos' ? 'chaosBest' : 'best'
-  const best = s.assisted ? s[key] : Math.max(s[key], score)
-  if (best > s[key]) save(`bvw.${key}`, String(best))
-  s.set({ phase: result, score, [key]: best, banner: null, chaos: [], fakeWin: false, patience: null })
-  bus.emit('ended', { won: result === 'victory', score })
+  const best = s.assisted || !ranked(s.time) ? s[key] : Math.max(s[key], final)
+  if (best > s[key]) save(BEST_KEYS[key], String(best))
+  s.set({ phase: result, score: final, [key]: best, banner: null, chaos: [], fakeWin: false, patience: null })
+  bus.emit('ended', { won: result === 'victory', score: final })
 }

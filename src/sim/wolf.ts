@@ -1,10 +1,10 @@
 import { bus } from '../game/bus'
 import type { CodeId } from '../game/codes'
-import { STAGES, WOLF } from '../game/config'
+import { FURY, STAGES, WOLF } from '../game/config'
 import { OBSTACLES, isFree } from '../game/layout'
 import { game } from '../game/store'
 import { damp, turnToward, wrapAngle } from '../lib/math'
-import { addScore, hitWolf, hurtBunny, setWolf } from './combat'
+import { hitWolf, hurtBunny, score, setWolf } from './combat'
 import { C, chaosOn, wolfRadius } from './chaos'
 import { G, dirX, dirZ } from './state'
 import { steer } from './steering'
@@ -61,6 +61,9 @@ export function updateWolf(dt: number) {
   w.vz *= 0.45
 }
 
+/** A Bunny Boss who will not finish the fight meets an ever faster wolf. */
+export const fury = () => (G.bossTime < FURY.after ? 1 : Math.min(FURY.max, 1 + FURY.step * (1 + Math.floor((G.bossTime - FURY.after) / FURY.every))))
+
 function think(dt: number) {
   const w = G.wolf
   const b = G.bunny
@@ -94,7 +97,7 @@ function think(dt: number) {
       const gx = dx + b.vx * lead
       const gz = dz + b.vz * lead
       if (tryVault(dt, dx, dz, dist)) break
-      run(gx, gz, def.wolfSpeed * (w.sprint > 0 ? 1.28 : 1), dist, dt)
+      run(gx, gz, def.wolfSpeed * fury() * (w.sprint > 0 ? 1.28 : 1), dist, dt)
       const reach = b.radius + wolfRadius() + WOLF.attackReach
       const aligned = Math.abs(wrapAngle(toBunny - w.yaw)) < 0.6
       if (dist < reach && aligned && w.attackCd <= 0 && b.invuln <= 0.15) {
@@ -152,13 +155,13 @@ function think(dt: number) {
         w.kz = -w.dirZ * 5
         w.hitT = 0
         setWolf('stunned', 1.7)
-        addScore(150, w.x, w.z, 'BONK!', 'hit', 2.4)
+        score({ bonks: G.tally.bonks + 1 }, w.x, w.z, 'BONK!', 'hit', 2.4)
         bus.emit('bonk', { x: w.x, z: w.z })
         bus.emit('shake', { power: 0.3 })
         break
       }
       if (w.t >= w.dur) {
-        if (w.minDist < b.radius + wolfRadius() + 1.3) { addScore(50, b.x, b.z, 'DODGE', 'dodge', 1.8); bus.emit('dodge', {}) }
+        if (w.minDist < b.radius + wolfRadius() + 1.3) { score({ dodges: G.tally.dodges + 1 }, b.x, b.z, 'DODGE', 'dodge', 1.8); bus.emit('dodge', {}) }
         w.attackCd = 1.1
         setWolf('recover', WOLF.recover)
       }
@@ -246,7 +249,7 @@ function tryVault(dt: number, dx: number, dz: number, dist: number): boolean {
 function next(stage: number) {
   const w = G.wolf
   w.side = Math.random() < 0.5 ? -1 : 1
-  if (stage === 4) setWolf('prowl', 1.1 + Math.random() * 1.3)
+  if (stage === 4) setWolf('prowl', (1.1 + Math.random() * 1.3) / fury())
   else setWolf('chase', 0)
 }
 

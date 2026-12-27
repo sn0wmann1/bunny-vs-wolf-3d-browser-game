@@ -1,5 +1,6 @@
 import type { CodeId } from '../game/codes'
 import { STAGES, WOLF, BUNNY } from '../game/config'
+import { freshTally } from '../game/scoring'
 import { BUNNY_SPAWN, WOLF_SPAWN } from '../game/layout'
 
 export type BunnyAction = 'none' | 'hop' | 'dash' | 'kick' | 'slam'
@@ -20,6 +21,11 @@ export const G = {
   threat: 0,
   mood: 'Calm',
   comboTimer: 0,
+  /** What this run has earned so far. */
+  tally: freshTally(),
+  /** Seconds spent as Bunny Boss, and hearts carrots gave back meanwhile. */
+  bossTime: 0,
+  bossHeals: 0,
   bunny: {
     x: 0, z: 0, y: 0, vx: 0, vz: 0, yaw: 0,
     /** Decaying knockback velocity, added to movement. */
@@ -59,7 +65,8 @@ export const G = {
 }
 
 export function resetState() {
-  G.time = G.phaseTime = G.hitStop = G.threat = G.comboTimer = 0
+  G.time = G.phaseTime = G.hitStop = G.threat = G.comboTimer = G.bossTime = G.bossHeals = 0
+  G.tally = freshTally()
   G.mood = 'Calm'
   G.carrots = []
   G.spawnQueue = []

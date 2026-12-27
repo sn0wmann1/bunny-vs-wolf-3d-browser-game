@@ -6,6 +6,10 @@ export const ISLAND_RADIUS = 14
 export const TABLE_Y = -8.6
 export const MAX_HEALTH = 4
 export const CARROTS_ON_FIELD = 5
+/** Hearts a Bunny Boss can still win back from carrots. */
+export const BOSS_HEALS = 2
+/** Seconds as Bunny Boss before the wolf loses patience, then how it speeds up. */
+export const FURY = { after: 60, every: 15, step: 0.07, max: 1.7 }
 /** Most carrots that can exist at once, cheat codes included. */
 export const CARROTS_MAX = 28
 
