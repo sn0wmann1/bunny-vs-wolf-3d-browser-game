@@ -9,9 +9,9 @@ export function installBack() {
   if (!inApp) return
   Object.assign(globalThis, {
     gameBack: () => {
-      const { phase, page, chaosMenu, intro, reward, inputMode } = game()
-      if (phase === 'menu' && !page && !chaosMenu && !intro && !reward) return false
-      if (!page && !reward && (phase === 'gameover' || phase === 'victory' || phase === 'tutorial')) goToMenu()
+      const { phase, page, chaosMenu, intro, inputMode } = game()
+      if (phase === 'menu' && !page && !chaosMenu && !intro) return false
+      if (!page && (phase === 'gameover' || phase === 'victory' || phase === 'tutorial')) goToMenu()
       // Everything else already closes on Escape.
       else {
         dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }))

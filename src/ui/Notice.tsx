@@ -5,7 +5,7 @@ import { useGame } from '../game/store'
 /** Short announcements, one at a time, on every screen. */
 export function Notice() {
   const [queue, setQueue] = useState<(Events['notice'] & { id: number })[]>([])
-  const reward = useGame((s) => s.reward !== null || s.fakeWin)
+  const fake = useGame((s) => s.fakeWin)
   const banner = useGame((s) => s.banner)
   const playing = useGame((s) => s.phase === 'playing')
   // Growing gets the stage to itself; announcements wait their turn.
@@ -15,7 +15,7 @@ export function Notice() {
     const t = setTimeout(() => setBusy(null), 2600)
     return () => clearTimeout(t)
   }, [banner])
-  const held = reward || (playing && !!banner && busyUntil === banner)
+  const held = fake || (playing && !!banner && busyUntil === banner)
   useEffect(() => {
     let id = 0
     return bus.on('notice', (n) => setQueue((q) => [...q.filter((x) => x.title !== n.title || x === q[0]).slice(-5), { ...n, id: ++id }]))

@@ -8,7 +8,9 @@ import { BEST_KEYS, read, save } from './store'
 export interface Profile {
   nick: string
   xp: number
-  /** Highest level already celebrated, so each reward appears exactly once. */
+  /** 2 once `xp` counts evenly spaced levels; see `evenXp`. */
+  pace: number
+  /** Highest level already announced, so each appears exactly once. */
   shown: number
   carrots: number
   wins: number
@@ -36,14 +38,26 @@ export interface Profile {
   annoyed: number
 }
 
-/** XP needed to go from level `l` to the next. */
-export const xpStep = (l: number) => 80 + 30 * (l - 1)
+/** XP needed for every level. All twenty still take 6,650 XP in total, but the first ones no longer fly by. */
+export const XP_STEP = 350
 /** Total XP at which level `l` starts. */
-export const xpAt = (l: number) => { let t = 0; for (let i = 1; i < l; i++) t += xpStep(i); return t }
+export const xpAt = (l: number) => XP_STEP * (l - 1)
 export function levelFor(xp: number) {
   let l = 1
   while (l < MAX_LEVEL && xp >= xpAt(l + 1)) l++
   return l
+}
+
+/** XP saved when early levels were cheaper, moved to the same spot in the same level. Never lowers it. */
+export function evenXp(old: number) {
+  let l = 1
+  let start = 0
+  for (; l < MAX_LEVEL; l++) {
+    const step = 80 + 30 * (l - 1)
+    if (old < start + step) return xpAt(l) + Math.floor(((old - start) / step) * XP_STEP)
+    start += step
+  }
+  return old
 }
 
 /** Local calendar day, so "today" matches the player's clock. */
@@ -56,7 +70,7 @@ function load(): Profile {
   try { p = JSON.parse(read('bvw.profile') ?? '{}') ?? {} } catch { /* start fresh if the save is damaged */ }
   const num = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : d)
   const list = <T extends string>(v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((x): x is T => typeof x === 'string'))] : [])
-  const xp = num(p.xp)
+  const xp = p.pace === 2 ? num(p.xp) : evenXp(num(p.xp))
   /** A saved skin counts only while it is really earned. */
   const skin = (who: 'bunny' | 'wolf', id: unknown) => {
     const s = skinOf(who, String(id))
@@ -64,7 +78,7 @@ function load(): Profile {
   }
   return {
     nick: (typeof p.nick === 'string' && cleanNick(p.nick).trim()) || `Bunny ${1000 + Math.floor(Math.random() * 9000)}`,
-    xp, shown: Math.min(num(p.shown, 1) || 1, levelFor(xp)),
+    xp, pace: 2, shown: Math.min(num(p.shown, 1) || 1, levelFor(xp)),
     carrots: num(p.carrots), wins: num(p.wins), runs: num(p.runs),
     best: num(p.best, num(Number(read('bvw.best')))), bestStage: num(p.bestStage, 1) || 1, bestTime: num(p.bestTime),
     best2: num(p.best2, num(Number(read(BEST_KEYS.best)))), chaosBest2: num(p.chaosBest2, num(Number(read(BEST_KEYS.chaosBest)))),

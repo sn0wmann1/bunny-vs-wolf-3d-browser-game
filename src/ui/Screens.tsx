@@ -15,7 +15,6 @@ import { Btn, click } from './Btn'
 import { Intro, begin } from './Intro'
 import { Handbook, PAGES, XpBar, openPage } from './Handbook'
 import { SoundButton } from './Hud'
-import { LevelUp } from './LevelUp'
 import { ChaosMenu } from './Chaos'
 import { TABS } from './emblems'
 import { BunnyIcon, CarrotIcon, HomeIcon, InstallIcon, PlayIcon, RestartIcon, ShareIcon, WolfIcon } from './icons'
@@ -203,17 +202,8 @@ function Ending({ win }: { win: boolean }) {
 export function Screens() {
   const phase = useGame((s) => s.phase)
   const page = useGame((s) => s.page)
-  const reward = useGame((s) => s.reward)
   const chaosMenu = useGame((s) => s.chaosMenu)
   const intro = useGame((s) => s.intro)
-  // After a run, let the ending play out before celebrating.
-  const [ended, setEnded] = useState(false)
-  useEffect(() => {
-    setEnded(false)
-    const id = setTimeout(() => setEnded(true), phase === 'victory' ? 3600 : phase === 'gameover' ? 1900 : 0)
-    return () => clearTimeout(id)
-  }, [phase])
-  if (reward && (ended || phase === 'paused' || phase === 'menu')) return <LevelUp level={reward} />
   if (page) return <Handbook page={page} />
   if (intro && phase === 'menu') return <Intro mode={intro} />
   if (chaosMenu && phase === 'menu') return <ChaosMenu />

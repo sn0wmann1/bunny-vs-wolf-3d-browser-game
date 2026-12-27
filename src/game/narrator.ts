@@ -45,7 +45,6 @@ export function installNarrator(): () => void {
     bus.on('bossTaunt', ({ wolf }) => say(wolf ? 'bossWolf' : 'bossMiss', wolf, 0.5)),
     bus.on('ended', ({ won }) => say(won ? 'win' : 'lose', true)),
     useGame.subscribe((s, p) => {
-      if (s.reward || s.resume || p.resume) return
       if (s.phase === 'paused' && p.phase === 'playing') say('pause', true)
       if (s.phase === 'playing' && p.phase === 'paused') say('resume', false, 0.7)
     }),

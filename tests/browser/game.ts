@@ -24,6 +24,7 @@ export async function open(page: Page, url: string, saved: Record<string, string
 interface Rules {
   start(mode?: 'normal' | 'chaos', level?: number): void
   end(result: 'victory' | 'gameover', seconds: number, carrots: number): void
+  eat(): void
   page(id: string): void
   state(): { phase: string; score: number; best: number; runs: number }
 }
@@ -47,6 +48,7 @@ export async function rules(page: Page) {
         store.game().set({ time: seconds })
         combat.endRun(result)
       },
+      eat: () => combat.collect(0, 0, false),
       page: (page) => store.game().set({ page }),
       state: () => { const s = store.game(); return { phase: s.phase, score: s.score, best: s.best, runs: runs.useRuns.getState().runs.length } },
     }
@@ -61,7 +63,7 @@ export async function stopDrawing(page: Page) {
   })
 }
 
-/** Enough history that no level-up or introduction interrupts. */
+/** Enough history that no introduction appears. */
 export const VETERAN = {
   'bvw.intro': '1', 'bvw.tutorial': '1',
   'bvw.profile': JSON.stringify({ nick: 'Tester', xp: 6650, shown: 20, best: 17140, awards: ['first', 'giant', 'slayer', 'collector', 'speed', 'hunter', 'cheat', 'untouchable'], eggs: ['snowland', 'gold'] }),

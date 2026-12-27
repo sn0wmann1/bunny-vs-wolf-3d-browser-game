@@ -343,6 +343,7 @@ dd { margin: 0; font: 22px/1.2 var(--display); }
 .n-locked b { color: #e3d2b8; font-size: clamp(26px, 4vw, 40px); }
 .n-egg b { color: #ffb3e0; }
 .n-award b { color: #c9f08a; }
+.n-level b { color: #ffe45c; }
 .notice.n-snow b { color: #dff3ff; font-size: clamp(44px, 9vw, 96px); }
 .fxbar { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; margin-top: -4px; }
 .fxbar > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 150px; }
@@ -461,19 +462,6 @@ dd { margin: 0; font: 22px/1.2 var(--display); }
 .earned { margin: -8px 0 16px; }
 .earned small { display: block; margin-top: 4px; font-size: 13px; }
 
-/* ---------- Level up ---------- */
-.levelup { background: rgb(40 16 60 / .72); animation: in .25s; overflow: hidden; z-index: 4; }
-.rays { position: absolute; left: 50%; top: 50%; width: 200vmax; height: 200vmax; margin: -100vmax; opacity: .3; background: repeating-conic-gradient(var(--glow) 0 9deg, transparent 9deg 20deg); -webkit-mask: radial-gradient(#000 10%, transparent 60%); mask: radial-gradient(#000 10%, transparent 60%); animation: spin 26s linear infinite; }
-@keyframes spin { to { transform: rotate(1turn) } }
-.lv-box { position: relative; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
-.lv-box h2 { font: clamp(48px, 10vw, 84px)/1 var(--display); color: #ffe45c; paint-order: stroke; -webkit-text-stroke: 12px var(--ink); animation: pop .5s; }
-.lv-card { width: min(320px, 86vw); padding: 16px 20px 18px; border: 3px solid var(--ink); border-radius: 20px; background: linear-gradient(#fffaf0, var(--paper-2)); box-shadow: 0 0 44px var(--glow), 0 5px 0 var(--edge), 0 5px 0 3px var(--ink); animation: flip .7s .25s both cubic-bezier(.3, 1.4, .5, 1); }
-@keyframes flip { from { transform: perspective(700px) rotateY(180deg) scale(.4); opacity: 0 } }
-.lv-card span { font-weight: 600; font-size: 14px; }
-.lv-card b { display: block; font: clamp(28px, 7vw, 36px)/1.1 var(--display); }
-.lv-art { width: 104px; height: 104px; margin: 8px auto; padding: 14px; border-radius: 24px; border: 3px solid var(--ink); background: color-mix(in srgb, var(--glow) 38%, #fff8e8); animation: beat .8s 1s infinite alternate ease-in-out; }
-.lv-box .btn:disabled { opacity: 0; }
-
 @media (max-width: 620px) {
   .book nav button { flex-direction: column; gap: 2px; font-size: 12px; }
   .book h2 { font-size: 28px; }
@@ -502,15 +490,11 @@ dd { margin: 0; font: 22px/1.2 var(--display); }
   .panel .col { gap: 10px; }
   .earned { margin: -6px 0 6px; }
   .earned .xp { display: none; }
-  .lv-box { gap: 8px; }
-  .lv-box h2 { font-size: 38px; }
-  .lv-card { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; text-align: start; width: min(440px, 90vw); padding: 10px 16px; align-items: center; }
-  .lv-art { grid-row: 1 / 4; width: 76px; height: 76px; padding: 10px; margin: 0; }
 }
 @media (max-height: 350px) { .earned, .sum { display: none } }
 @media (max-height: 520px) and (max-width: 620px) { .tiles svg { display: none } }
 @media (prefers-reduced-motion: reduce) {
-  .rays, .lv-art, .shut .code-art svg, .book nav svg, .r-Legendary .code-art { animation: none !important }
+  .shut .code-art svg, .book nav svg, .r-Legendary .code-art { animation: none !important }
 }
 
 /* ---------- Chaos Mode ---------- */
@@ -590,6 +574,7 @@ dd { margin: 0; font: 22px/1.2 var(--display); }
   .narrator, .narrator.touchy { left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: min(340px, calc(100vw - 32px)); bottom: calc(var(--pb) + 172px); animation: in .25s; }
   .narrator.on-victory, .narrator.on-gameover { bottom: auto; top: var(--pt); transform: translateX(-50%) !important; }
   .notice.live { top: 50%; }
+  .notice.live.n-level { top: 29.5%; }
 }
 @media (max-width: 620px) {
   .levels { grid-template-columns: 1fr; gap: 8px; }
@@ -690,7 +675,7 @@ dd { margin: 0; font: 22px/1.2 var(--display); }
 .rtl :is(.ending .panel, .annoy-pen .btn, .annoy-pen b, .pad-word) { direction: rtl; }
 .rtl .xp-bar > div { transform-origin: 100% 50%; }
 .float, .tasks b, .name-row input, .who input { unicode-bidi: plaintext; }
-.rtl :is(h2, .btn, .banner b, .growth-top b, .seg button, .hats button, .skins b, .medals b, .codes b, .lv-card b) { line-height: 1.35; }
+.rtl :is(h2, .btn, .banner b, .growth-top b, .seg button, .hats button, .skins b, .medals b, .codes b) { line-height: 1.35; }
 .rtl :is(.growth-top, .threat-top) { gap: 6px; white-space: nowrap; }
 .rtl .growth-top b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
 .rtl :is(.growth-top span, .threat-top span) { font-size: 11.5px; flex: none; }

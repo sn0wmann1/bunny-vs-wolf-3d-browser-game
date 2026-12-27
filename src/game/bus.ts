@@ -53,7 +53,7 @@ export interface Events {
   smash: { x: number; z: number }
   narrate: { text: string }
   annoy: { n: number }
-  notice: { title: string; sub: string; tone: 'cheat' | 'locked' | 'egg' | 'award' | 'snow' }
+  notice: { title: string; sub: string; tone: 'cheat' | 'locked' | 'egg' | 'award' | 'level' | 'snow' }
 }
 export type FloatKind = 'score' | 'gold' | 'hit' | 'hurt' | 'dodge' | 'heal'
 

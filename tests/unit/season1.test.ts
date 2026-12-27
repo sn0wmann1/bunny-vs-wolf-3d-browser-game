@@ -37,7 +37,9 @@ describe('updating from Season 1', () => {
 
   it('keeps every bit of progress and every cosmetic', async () => {
     const m = await boot()
-    expect(m.profile()).toMatchObject(m.saved)
+    const { xp, ...rest } = m.saved
+    expect(m.profile()).toMatchObject(rest)
+    expect([m.level(), m.profile().xp >= xp]).toEqual([18, true])
     expect(m.game()).toMatchObject({ muted: true, lang: 'ckb', chaosLevel: 3, calm: true })
   })
   it('starts Season 2 records from zero', async () => {
@@ -48,7 +50,7 @@ describe('updating from Season 1', () => {
     const m = await boot()
     const stop = m.installProgress()
     for (const mode of ['normal', 'chaos'] as const) for (const end of ['victory', 'gameover'] as const) {
-      m.game().set({ mode, reward: null })
+      m.game().set({ mode })
       m.startRun()
       for (let i = 0; i < 9; i++) m.collect(0, 0, false)
       m.game().set({ phase: 'playing' })

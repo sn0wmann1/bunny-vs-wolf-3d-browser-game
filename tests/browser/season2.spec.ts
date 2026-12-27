@@ -26,6 +26,16 @@ test.describe('playing', () => {
     expect(calls).toEqual([])
   })
 
+  test('a level-up is a note, and the game keeps going', async ({ page }) => {
+    const { errors } = await open(page, DEV, { ...VETERAN, 'bvw.profile': JSON.stringify({ nick: 'Tester', pace: 2, xp: 345, shown: 1, awards: ['first'], eggs: [] }) })
+    await rules(page)
+    await page.evaluate(() => { window.rules.start(); window.rules.eat() })
+    await expect(page.locator('.notice.n-level')).toContainText('Level 2!')
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/level.png` })
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.locator('.hud:not(.hud-off)')).toBeVisible()
+    expect(errors).toEqual([])
+  })
   test('a win explains its score and is sent nowhere', async ({ page }) => {
     const { calls, errors } = await open(page, DEV, VETERAN)
     await rules(page)

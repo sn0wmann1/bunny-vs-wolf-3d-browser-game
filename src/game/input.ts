@@ -81,8 +81,7 @@ function buffer(c: Control) {
 function notify() { listeners.forEach((fn) => fn()) }
 
 export function togglePause() {
-  const { phase, set, page, reward, chaosMenu } = game()
-  if (reward) return
+  const { phase, set, page, chaosMenu } = game()
   if (chaosMenu) return set({ chaosMenu: false })
   if (page) return set({ page: null })
   if (phase === 'playing') { input.clear(); set({ phase: 'paused' }); bus.emit('ui', {}) }

@@ -120,7 +120,7 @@ export function installCodes(): () => void {
   let pending = 0
   const onKey = (e: KeyboardEvent) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return
-    if (!/^Key[A-Z]$/.test(e.code) || game().reward) { typed = ''; return }
+    if (!/^Key[A-Z]$/.test(e.code)) { typed = ''; return }
     const now = performance.now()
     typed = ((now - last > 2000 ? '' : typed) + (/^[a-z]$/i.test(e.key) ? e.key.toUpperCase() : e.code[3])).slice(-14)
     last = now

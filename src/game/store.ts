@@ -39,9 +39,6 @@ interface GameStore {
   assisted: boolean
   /** Which page of the handbook is open, over the menu or pause screen. */
   page: Page | null
-  /** Level-up being celebrated, and whether to carry on playing after it. */
-  reward: number | null
-  resume: boolean
   /** Chaos Mode is a separate game: its own events, records and rankings. */
   mode: Mode
   chaosLevel: ChaosLevel
@@ -108,8 +105,6 @@ export const useGame = create<GameStore>((set) => ({
   armed: [],
   assisted: false,
   page: null,
-  reward: null,
-  resume: false,
   set,
 }))
 

@@ -2,13 +2,11 @@ import { t } from './lang'
 import { bus } from './bus'
 import { CODES, MAX_LEVEL } from './codes'
 import { MAX_HEALTH } from './config'
-import { input } from './input'
-import { dayOf, level, levelFor, profile, useProfile, ownedSkins } from './profile'
+import { dayOf, level, profile, useProfile, ownedSkins } from './profile'
 import { EVENTS } from './chaosData'
 import { addRun } from './runs'
 import { ranked } from './scoring'
 import { game, useGame } from './store'
-import { G } from '../sim/state'
 
 export const EGGS: Record<string, { name: string; text: string }> = {
   snowland: { name: 'Snowland', text: 'You entered the oldest code of all.' },
@@ -83,7 +81,7 @@ function gain(n: number, label: string) {
   useProfile.setState((p) => ({ xp: p.xp + n }))
   run.total += n
   bus.emit('xp', { n, label })
-  if (level() > before) offerReward()
+  if (level() > before) announceLevel()
 }
 function capped(kind: keyof typeof CAP, n: number, label: string) {
   const got = Math.min(n, CAP[kind] - run.xp[kind])
@@ -91,25 +89,14 @@ function capped(kind: keyof typeof CAP, n: number, label: string) {
   gain(got, label)
 }
 
-/** Shows the next uncelebrated level, pausing the run if one is on. */
-export function offerReward() {
-  const p = profile()
-  if (game().reward || p.shown >= levelFor(p.xp)) return
-  if (game().phase === 'playing') { input.clear(); game().set({ phase: 'paused', resume: true }) }
-  game().set({ reward: p.shown + 1 })
+/** Announces a new level without interrupting anything. */
+export function announceLevel() {
+  const { shown } = profile()
+  const now = level()
+  if (shown >= now) return
+  useProfile.setState({ shown: now })
+  bus.emit('notice', { title: t('Level {n}!', { n: now }), sub: `${t('New cheat code')}: ${CODES.slice(shown, now).map((c) => c.id).join(', ')}`, tone: 'level' })
   bus.emit('levelUp', {})
-}
-export function acceptReward() {
-  const { reward, resume, set } = game()
-  if (!reward) return
-  useProfile.setState((p) => ({ shown: Math.max(p.shown, reward) }))
-  set({ reward: null })
-  offerReward()
-  if (game().reward || !resume) return
-  // A breath to find your feet again after the interruption.
-  G.bunny.invuln = Math.max(G.bunny.invuln, 1)
-  input.clear()
-  set({ phase: 'playing', resume: false })
 }
 
 export function findEgg(id: string) {
@@ -153,7 +140,6 @@ export function installProgress(): () => void {
     bus.on('reset', () => {
       run = fresh()
       run.id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
-      game().set({ resume: false })
     }),
     bus.on('collect', ({ gold }) => {
       if (!fair()) return
@@ -211,7 +197,7 @@ export function installProgress(): () => void {
     bus.on('boss', ({ won }) => { if (won && fair()) award('hr') }),
     // Five pauses in quick succession.
     useGame.subscribe((s, p) => {
-      if (p.phase !== 'playing' || s.phase !== 'paused' || s.reward || s.resume) return
+      if (p.phase !== 'playing' || s.phase !== 'paused') return
       pauses = [...pauses.filter((t) => performance.now() - t < 12000), performance.now()]
       if (pauses.length >= 5) { pauses = []; findEgg('maker') }
     }),
@@ -220,7 +206,7 @@ export function installProgress(): () => void {
       if (s.time > p.time && s.time % TICK === 0 && s.phase === 'playing' && fair()) { capped('survive', XP.tick, 'Survival'); checkChallenges(); if (chaotic() && s.time >= 60) award('coping') }
     }),
   ]
-  // A reward earned just before the page was closed still gets its moment.
-  offerReward()
+  // A level earned just before the page was closed still gets its moment.
+  announceLevel()
   return () => offs.forEach((f) => f())
 }

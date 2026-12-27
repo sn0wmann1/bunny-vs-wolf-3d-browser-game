@@ -22,7 +22,7 @@ beforeEach(() => {
   useRuns.setState({ runs: [], last: null })
   // Everything already celebrated, so no level-up pauses the run.
   useProfile.setState({ xp: 6650, shown: 20, best2: 0, chaosBest2: 0 })
-  game().set({ mode: 'normal', best: 0, chaosBest: 0, fx: [], armed: [], reward: null })
+  game().set({ mode: 'normal', best: 0, chaosBest: 0, fx: [], armed: [] })
   startRun()
 })
 
