@@ -41,6 +41,8 @@ interface GameStore {
   mode: Mode
   chaosLevel: ChaosLevel
   chaosMenu: boolean
+  /** The introduction is open, on the way to this mode. */
+  intro: Mode | null
   chaos: ChaosId[]
   fakeWin: boolean
   /** The angry developer's remaining patience, while they are here. */
@@ -79,6 +81,7 @@ export const useGame = create<GameStore>((set) => ({
   mode: 'normal',
   chaosLevel: (Math.min(3, Math.max(1, Number(read('bvw.chaosLevel')) || 1)) as ChaosLevel),
   chaosMenu: false,
+  intro: null,
   anger: 0,
   calm: (read('bvw.calm') ?? (matchMedia('(prefers-reduced-motion: reduce)').matches ? '1' : '0')) === '1',
   muted: read('bvw.muted') === '1',
@@ -95,4 +98,6 @@ export const useGame = create<GameStore>((set) => ({
 }))
 
 export const game = () => useGame.getState()
+export const seenIntro = () => read('bvw.intro') === '1'
+export const finishIntro = () => { save('bvw.intro', '1'); game().set({ intro: null }) }
 export const seenTutorial = () => read('bvw.tutorial') === '1'

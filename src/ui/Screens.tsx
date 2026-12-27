@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRuns } from '../game/runs'
 import { bus } from '../game/bus'
@@ -6,9 +6,11 @@ import { STAGES } from '../game/config'
 import { findEgg, nextUnlock, runXp } from '../game/progress'
 import { levelFor, useProfile } from '../game/profile'
 import { togglePause } from '../game/input'
-import { game, save, seenTutorial, useGame } from '../game/store'
+import { game, save, seenIntro, useGame } from '../game/store'
 import { promptInstall, useInstall } from '../pwa/install'
 import { goToMenu, startRun } from '../sim/step'
+import { Btn, click } from './Btn'
+import { Intro, begin } from './Intro'
 import { Handbook, PAGES, XpBar, openPage } from './Handbook'
 import { SoundButton } from './Hud'
 import { LevelUp } from './LevelUp'
@@ -16,13 +18,8 @@ import { ChaosMenu } from './Chaos'
 import { TABS } from './emblems'
 import { BunnyIcon, CarrotIcon, HomeIcon, InstallIcon, PlayIcon, RestartIcon, ShareIcon, WolfIcon } from './icons'
 
-const click = (fn: () => void) => () => { bus.emit('ui', {}); fn() }
-
-function Btn({ children, onClick, kind = '', focus }: { children: ReactNode; onClick: () => void; kind?: string; focus?: boolean }) {
-  return <button type="button" className={`btn ${kind}`} onClick={click(onClick)} autoFocus={focus}>{children}</button>
-}
-
-const play = () => { game().set({ mode: 'normal' }); if (seenTutorial()) startRun(); else game().set({ phase: 'tutorial' }) }
+/** The introduction comes once, before the first run of either mode. */
+const go = (mode: 'normal' | 'chaos') => { if (seenIntro()) begin(mode); else game().set({ intro: mode }) }
 
 function Install() {
   const way = useInstall((s) => s.way)
@@ -53,6 +50,7 @@ function Start() {
   const best = useGame((s) => s.best)
   const ready = useGame((s) => s.ready)
   const lvl = useProfile((p) => levelFor(p.xp))
+  const nick = useProfile((p) => p.nick)
   const pokes = useRef(0)
   const [disco, setDisco] = useState(false)
   const poke = () => {
@@ -73,8 +71,8 @@ function Start() {
       <div className="start-foot">
         <p>Eat carrots. Get huge. Flatten the wolf.</p>
         <div className="row">
-          <Btn kind="btn-big" onClick={play} focus>{ready ? <><PlayIcon />Play</> : 'Setting the table…'}</Btn>
-          <Btn kind="btn-soft btn-chaos" onClick={() => game().set({ chaosMenu: true })}>Chaos Mode</Btn>
+          <Btn kind="btn-big" onClick={() => go('normal')} focus>{ready ? <><PlayIcon />Play</> : 'Setting the table…'}</Btn>
+          <Btn kind="btn-soft btn-chaos" onClick={() => go('chaos')}>Chaos Mode</Btn>
           <button type="button" className="round help" aria-label="How to play" onClick={click(() => game().set({ phase: 'tutorial' }))}>?</button>
           <Install />
           <SoundButton />
@@ -82,7 +80,7 @@ function Start() {
         <nav className="tiles" aria-label="Bunny handbook">
           {PAGES.filter((p) => p.id !== 'settings').map((p) => <button type="button" key={p.id} aria-label={p.title} onClick={() => openPage(p.id)}>{TABS[p.id]}<span>{p.id === 'profile' ? `Level ${lvl}` : p.label}</span></button>)}
         </nav>
-        {best > 0 && <p className="best">Best score {best.toLocaleString()}</p>}
+        {(best > 0 || seenIntro()) && <p className="best">{seenIntro() && <button type="button" onClick={() => openPage('profile')}>Hi, {nick}!</button>}{best > 0 && <span>Best score {best.toLocaleString()}</span>}</p>}
       </div>
     </div>
   )
@@ -200,6 +198,7 @@ export function Screens() {
   const page = useGame((s) => s.page)
   const reward = useGame((s) => s.reward)
   const chaosMenu = useGame((s) => s.chaosMenu)
+  const intro = useGame((s) => s.intro)
   // After a run, let the ending play out before celebrating.
   const [ended, setEnded] = useState(false)
   useEffect(() => {
@@ -209,6 +208,7 @@ export function Screens() {
   }, [phase])
   if (reward && (ended || phase === 'paused' || phase === 'menu')) return <LevelUp level={reward} />
   if (page) return <Handbook page={page} />
+  if (intro && phase === 'menu') return <Intro mode={intro} />
   if (chaosMenu && phase === 'menu') return <ChaosMenu />
   switch (phase) {
     case 'menu': return <Start />

@@ -119,7 +119,7 @@ function Awards() {
 }
 
 /** A little portrait in the skin's own colours. */
-function Face({ s }: { s: Skin }) {
+export function Face({ s }: { s: Skin }) {
   const line = { stroke: '#4a2c1a', strokeWidth: 1.6, strokeLinejoin: 'round' as const }
   const limb = s.limbs ?? s.main
   return s.who === 'bunny' ? (

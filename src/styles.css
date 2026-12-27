@@ -627,3 +627,50 @@ dd { margin: 0; font: 22px/1.2 var(--display); }
 .skins :disabled { background: #d9c3a0; border-style: dashed; cursor: default; }
 .skins :disabled svg { opacity: .45; }
 .book h3 small { font: 500 14px/1 var(--body); opacity: .8; }
+
+/* ---------- Introduction ---------- */
+.intro .tut-art { height: 84px; }
+.intro .skins { display: flex; flex-wrap: wrap; justify-content: center; margin: 16px 0 4px; }
+.intro .skins button { flex: 0 1 104px; min-width: 72px; }
+.intro .row { flex-wrap: nowrap; }
+.intro p { min-height: 0; margin-bottom: 16px; }
+.intro h2 { overflow-wrap: anywhere; }
+.name-row { display: flex; gap: 10px; align-items: center; justify-content: center; margin-top: 14px; }
+.name-row input { flex: 1; min-width: 0; max-width: 290px; height: 52px; padding: 0 14px; border: 2.5px solid var(--ink); border-radius: 14px; background: #fffaf0; color: var(--ink); text-align: center; font: 24px/1 var(--display); user-select: text; -webkit-user-select: text; }
+.name-row input::placeholder { color: #8d745c; }
+.name-row .round { flex: none; }
+.intro-story { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 12px; height: 96px; margin-bottom: 10px; overflow: hidden; border-bottom: 5px solid var(--leaf-deep); }
+.intro-story svg { height: 44px; }
+.is-bunny svg { height: 74px; display: block; animation: hopping .38s infinite alternate ease-out; }
+.is-wolf { animation: prowl 1s .5s both ease-out; }
+.is-wolf svg { height: 80px; display: block; }
+.start-foot .best { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: center; justify-content: center; }
+.best button { max-width: min(60vw, 340px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 44px; padding: 0 8px; background: none; font: inherit; color: inherit; -webkit-text-stroke: inherit; paint-order: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+@keyframes prowl { from { transform: translateX(160%) } }
+@media (max-height: 520px) {
+  .intro .tut-art, .intro-story { height: 58px; margin-bottom: 4px; }
+  .intro-story svg, .is-bunny svg, .is-wolf svg { height: 50px; }
+  .intro p { margin-bottom: 8px; }
+  .intro .skins { margin: 6px 0 2px; }
+  .intro .skins button { min-height: 0; padding: 4px; }
+  .intro .skins svg { height: 40px; }
+  .name-row { margin-top: 6px; }
+  .name-row input { height: 46px; }
+}
+@media (max-width: 480px) {
+  .intro { padding-inline: 18px; }
+  .intro h2 { font-size: 32px; }
+  .intro .btn-soft { padding-inline: 16px; }
+  .intro .btn-big { padding-inline: 20px; }
+  .intro .skins { gap: 6px; }
+  .intro .skins button { flex-basis: 74px; min-height: 92px; }
+  .start-foot p.best { font-size: 16px; flex-wrap: nowrap; gap: 8px; white-space: nowrap; }
+  .best button { max-width: 46vw; }
+}
+@media (max-width: 375px) {
+  .intro p { font-size: 16px; }
+  .intro-story { height: 76px; gap: 8px; }
+  .intro-story svg { height: 34px; width: 34px; }
+  .is-bunny svg, .is-wolf svg { height: 60px; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .is-bunny svg, .is-wolf { animation: none } }

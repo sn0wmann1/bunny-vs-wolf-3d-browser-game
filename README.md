@@ -31,7 +31,9 @@ Use a code by typing its name, tapping its card, or with the on-screen letters.
 - The profile, awards and this device's leaderboard are saved in the browser. No account is needed.
 - Codes live in `src/game/codes.ts`, their rules in `cheats.ts`, XP values and limits in `progress.ts`.
 - Skins and hats are looks only. Skins are data in `src/game/skins.ts`; outfits beyond paint are in
-  `src/scene/skins.ts`. Levels, achievements and secrets unlock them, and the profile page wears them.
+  `src/scene/skins.ts`. A few are free; levels, achievements and secrets unlock the rest.
+- The first Play opens a short introduction (`src/ui/Intro.tsx`): story, nickname and fur, then the
+  controls. It shows once per browser (`bvw.intro`).
 
 There are also secrets. They are not listed here.
 

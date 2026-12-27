@@ -155,7 +155,7 @@ export function tailor(bunny: BunnyRig, wolf: WolfRig, cloth: THREE.Material) {
     for (const x of made.get(w.worn) ?? []) x.mesh.visible = false
     w.worn = id
     // The first skin of each is the model as it was built.
-    repaint(w.list, skin, skin.need ? w.paint(skin) : () => null)
+    repaint(w.list, skin, id === 'classic' || id === 'wolf' ? () => null : w.paint(skin))
     w.mat!.roughness = skin.shine ?? 0.72
     if (EXTRAS[id] && !made.has(id)) {
       made.set(id, EXTRAS[id]().map(({ on, geo, glass: g, top }) => {

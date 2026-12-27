@@ -23,6 +23,8 @@ const w = (id: string, name: string, need: Skin['need'], main: string, light: st
 
 export const SKINS: Skin[] = [
   b('classic', 'Classic', undefined, '#fffaf1', '#ffffff', '#ff9fae'),
+  b('honey', 'Honey', undefined, '#f2c26b', '#fff1cf', '#ff9f8a'),
+  b('pebble', 'Pebble', undefined, '#a9b0bd', '#eef1f6', '#ff9fae'),
   b('cocoa', 'Cocoa', L(2), '#a5683f', '#f3d9b8', '#ffb09a'),
   b('panda', 'Panda', L(4), '#ffffff', '#ffffff', '#5b5470', { limbs: '#34303f' }),
   b('ninja', 'Ninja', L(6), '#3d4260', '#6a7096', '#e8433a', { eyes: '#ffc93c' }),
