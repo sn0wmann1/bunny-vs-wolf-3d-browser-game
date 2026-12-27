@@ -245,7 +245,7 @@ dd { margin: 0; font: 22px/1.2 var(--display); }
 }
 
 /* ---------- Smaller screens ---------- */
-@media (max-width: 1080px), (max-height: 520px) {
+@media (max-width: 1240px), (max-height: 520px) {
   .me-face { width: 40px }
   .me-body { width: 160px }
   .hearts svg { width: 20px }
@@ -616,3 +616,14 @@ dd { margin: 0; font: 22px/1.2 var(--display); }
   .chaos-menu .btn-big { font-size: 20px; padding-inline: 16px; }
   .chaos-menu .btn-soft { padding-inline: 14px; }
 }
+
+/* ---------- Skins ---------- */
+.skins { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.skins button { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; min-height: 104px; padding: 8px 4px; border: 2.5px solid var(--ink); border-radius: 14px; background: #fffaf0; }
+.skins svg { width: 46px; height: 50px; }
+.skins b { font: 15px/1.1 var(--display); }
+.skins small { font-size: 12px; line-height: 1.2; }
+.skins [aria-pressed=true] { background: var(--leaf-deep); color: #fff; }
+.skins :disabled { background: #d9c3a0; border-style: dashed; cursor: default; }
+.skins :disabled svg { opacity: .45; }
+.book h3 small { font: 500 14px/1 var(--body); opacity: .8; }

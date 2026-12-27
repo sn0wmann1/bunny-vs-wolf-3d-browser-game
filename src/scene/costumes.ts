@@ -9,13 +9,15 @@ import { damp } from '../lib/math'
 import type { BunnyRig } from '../models/bunny'
 import type { WolfRig } from '../models/wolf'
 import { G } from '../sim/state'
+import { tailor } from './skins'
 
 const tint = new THREE.Color()
 
 /** Everything cheat codes change about how the two characters look. */
 export function costumes(bunny: BunnyRig, wolf: WolfRig) {
-  const gold = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffcf4a', emissiveIntensity: 0.6, roughness: 0.4 })
   const cloth = characterMaterial().mat
+  const wear = tailor(bunny, wolf, cloth)
+  const gold = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffcf4a', emissiveIntensity: 0.6, roughness: 0.4 })
   const add = (parent: THREE.Object3D, b: GeoBuilder, mat: THREE.Material) => {
     const m = new THREE.Mesh(b.build(), mat)
     m.castShadow = true
@@ -93,7 +95,10 @@ export function costumes(bunny: BunnyRig, wolf: WolfRig) {
     const worn = profile().hat
     for (const id in hats) hats[id as HatId].visible = id === worn
     // One thing on the head at a time.
-    if (worn && worn !== 'shades') bunny.band.visible = bunny.crown.visible = false
+    const hatted = !!worn && worn !== 'shades'
+    if (hatted) bunny.band.visible = bunny.crown.visible = false
+    if (wear('bunny', profile().skin, hatted)) bunny.band.visible = false
+    wear('wolf', profile().wolfSkin, on('SECRETWOLF'))
 
     s.alpha = damp(s.alpha, G.vanish > 0 ? 0.06 : on('SHADOWBUNNY') ? 0.32 : 1, 7, dt)
     const see = s.alpha < 0.99

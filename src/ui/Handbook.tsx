@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { bus } from '../game/bus'
 import { CODES, MAX_LEVEL } from '../game/codes'
 import { STAGES, type Stage } from '../game/config'
-import { cleanNick, levelFor, useProfile, xpAt, xpStep } from '../game/profile'
+import { cleanNick, levelFor, useProfile, xpAt, xpStep, ownedSkins } from '../game/profile'
 import { AWARDS, EGGS, todaysChallenges } from '../game/progress'
 import { ranking, useRuns } from '../game/runs'
 import { fetchBoard, online, type Row } from '../game/global'
 import { HATS, type HatId } from '../game/hats'
+import { SKINS, type Skin } from '../game/skins'
 import { DIFFICULTY } from '../game/chaosData'
 import { game, useGame, type Mode, type Page } from '../game/store'
 import { SettingsPage } from './Settings'
@@ -117,13 +118,57 @@ function Awards() {
   )
 }
 
+/** A little portrait in the skin's own colours. */
+function Face({ s }: { s: Skin }) {
+  const line = { stroke: '#4a2c1a', strokeWidth: 1.6, strokeLinejoin: 'round' as const }
+  const limb = s.limbs ?? s.main
+  return s.who === 'bunny' ? (
+    <svg viewBox="0 0 40 44" aria-hidden="true">
+      {[14, 26].map((x) => <g key={x}><ellipse cx={x} cy={11} rx={4.6} ry={10} fill={limb} {...line} /><ellipse cx={x} cy={12} rx={2} ry={6.500} fill={s.accent} /></g>)}
+      <ellipse cx={20} cy={29} rx={15} ry={12.500} fill={s.main} {...line} /><ellipse cx={20} cy={34} rx={7} ry={5} fill={s.light} />
+      <circle cx={13.500} cy={28} r={2.300} fill={s.eyes ?? '#2b1d1a'} /><circle cx={26.500} cy={28} r={2.300} fill={s.eyes ?? '#2b1d1a'} /><ellipse cx={20} cy={31.500} rx={2} ry={1.400} fill={s.accent} />
+    </svg>
+  ) : (
+    <svg viewBox="0 0 40 44" aria-hidden="true">
+      <path d="M6 6l9 8h10l9-8 1 17-5 10-10 7-10-7-5-10z" fill={s.id === 'sheep' ? '#fbf6ea' : s.main} {...line} /><path d="M11 25l9 3 9-3-3 9-6 4-6-4z" fill={s.light} />
+      <path d="M11 20l6 2-1 3-4-1zM29 20l-6 2 1 3 4-1z" fill={s.eyes ?? '#ffe45c'} /><ellipse cx={20} cy={31} rx={2.800} ry={2} fill="#232a40" />
+    </svg>
+  )
+}
+const howTo = (s: Skin) => (!s.need ? '' : 'level' in s.need ? `Level ${s.need.level}` : 'award' in s.need ? AWARDS[s.need.award].name : 'A secret')
+
+function Skins({ who }: { who: Skin['who'] }) {
+  const p = useProfile()
+  const mine = ownedSkins(p)
+  const all = SKINS.filter((s) => s.who === who)
+  const worn = who === 'bunny' ? p.skin : p.wolfSkin
+  const wear = (id: string) => { bus.emit('ui', {}); useProfile.setState(who === 'bunny' ? { skin: id } : { wolfSkin: id }) }
+  return (
+    <>
+      <h3>{who === 'bunny' ? 'Bunny' : 'Wolf'} skins <small>{all.filter((s) => mine.includes(s)).length} of {all.length}</small></h3>
+      <div className="skins" role="group" aria-label={`${who === 'bunny' ? 'Bunny' : 'Wolf'} skins`}>
+        {all.map((s) => {
+          const got = mine.includes(s)
+          return (
+            <button type="button" key={s.id} disabled={!got} aria-pressed={worn === s.id} onClick={() => wear(s.id)}>
+              <Face s={s} /><b>{s.name}</b>{!got && <small>🔒 {howTo(s)}</small>}
+            </button>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+
 function Wardrobe() {
   const { hat, awards } = useProfile()
   const wear = (id: HatId | null) => { bus.emit('ui', {}); useProfile.setState({ hat: id }) }
   return (
     <>
-      <h3>Wardrobe</h3>
-      <div className="hats" role="group" aria-label="Wardrobe">
+      <Skins who="bunny" />
+      <Skins who="wolf" />
+      <h3>Hats</h3>
+      <div className="hats" role="group" aria-label="Hats">
         <button type="button" aria-pressed={!hat} onClick={() => wear(null)}>Just ears</button>
         {HATS.map((h) => awards.includes(h.award)
           ? <button type="button" key={h.id} aria-pressed={hat === h.id} onClick={() => wear(h.id)}>{h.name}</button>

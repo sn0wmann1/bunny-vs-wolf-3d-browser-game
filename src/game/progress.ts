@@ -2,7 +2,7 @@ import { bus } from './bus'
 import { CODES, MAX_LEVEL } from './codes'
 import { MAX_HEALTH } from './config'
 import { input } from './input'
-import { dayOf, level, levelFor, profile, useProfile } from './profile'
+import { dayOf, level, levelFor, profile, useProfile, ownedSkins } from './profile'
 import { EVENTS } from './chaosData'
 import { openRun, sendRun } from './global'
 import { addRun, useRuns } from './runs'
@@ -144,6 +144,11 @@ export const nextUnlock = () => (level() < MAX_LEVEL ? CODES[level()] : null)
 
 export function installProgress(): () => void {
   const offs = [
+    useProfile.subscribe((p, was) => {
+      if (p.xp === was.xp && p.eggs === was.eggs && p.awards === was.awards) return
+      const had = ownedSkins(was)
+      for (const s of ownedSkins(p)) if (!had.includes(s)) bus.emit('notice', { title: s.name, sub: `New ${s.who} skin! Wear it from your profile`, tone: 'award' })
+    }),
     bus.on('reset', () => {
       run = fresh()
       run.id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`

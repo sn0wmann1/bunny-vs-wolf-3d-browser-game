@@ -34,7 +34,7 @@ export function buildBunny() {
   const torso = group(body, 0, 0.5, 0)
   add(torso, (b) => b
     .add(sph(0.42, 24, 18), SHADE, { s: [1, 1.08, 0.95], top: FUR, ao: 0.15 })
-    .add(sph(0.33), '#fffaf2', { p: [0, 0, 0.13], s: [0.95, 1.05, 0.95] }))
+    .add(sph(0.33), '#fffefd', { p: [0, 0, 0.13], s: [0.95, 1.05, 0.95] }))
   const tail = group(torso, 0, -0.08, -0.4)
   add(tail, (b) => b
     .add(sph(0.16, 14, 10), '#ffffff', { ao: 0.2 })
