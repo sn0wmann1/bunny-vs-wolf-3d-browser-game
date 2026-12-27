@@ -19,6 +19,16 @@ npm run build     # type-check and production build
 
 The controls on screen switch automatically with whichever input was used last.
 
+## Install on a phone
+
+The game is a PWA: it runs full screen from its own icon and works offline after the first visit.
+
+- **Android:** tap **Install** on the start screen.
+- **iPhone / iPad:** tap **Share**, then **Add to Home Screen**.
+
+The build writes `sw.js` from `src/pwa/sw.js` with the exact file list. New versions are picked up
+from the menu, never in the middle of a run.
+
 ## Structure
 
 - `src/game`: tuning (`config.ts`), UI state (`store.ts`), input, island layout, event bus
@@ -26,6 +36,7 @@ The controls on screen switch automatically with whichever input was used last.
 - `src/models`: procedural bunny and wolf rigs and their animation
 - `src/scene`: React Three Fiber world, physics bodies, camera, particles, post effects
 - `src/ui`: HUD, keycaps, touch controls, screens
+- `src/pwa`: service worker and install prompt
 - `src/audio`: synthesised sound effects, ambience and music
 
 Balance lives in `src/game/config.ts`. Obstacles live in `src/game/layout.ts`; colliders, wolf

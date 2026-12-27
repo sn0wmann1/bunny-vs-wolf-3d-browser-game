@@ -320,3 +320,10 @@ dd { margin: 0; font: 22px/1.2 var(--display); }
   .ending .btn { padding: 6px 12px; font-size: 17px; gap: 6px }
 }
 @media (orientation: landscape) and (max-width: 600px) { .me-face { display: none } }
+
+/* ---------- Install help ---------- */
+.install-help { z-index: 2; }
+.panel ol { margin: 12px 0 20px; padding-left: 24px; text-align: left; font-size: 17px; }
+.panel li { margin-bottom: 8px; }
+.panel li b { font-weight: 700; }
+.panel li svg { width: 22px; vertical-align: -5px; }

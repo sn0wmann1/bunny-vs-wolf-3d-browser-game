@@ -1,11 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { bus } from '../game/bus'
 import { STAGES } from '../game/config'
 import { togglePause } from '../game/input'
 import { game, save, seenTutorial, useGame } from '../game/store'
+import { promptInstall, useInstall } from '../pwa/install'
 import { goToMenu, startRun } from '../sim/step'
 import { SoundButton } from './Hud'
-import { BunnyIcon, CarrotIcon, HomeIcon, PlayIcon, RestartIcon, WolfIcon } from './icons'
+import { BunnyIcon, CarrotIcon, HomeIcon, InstallIcon, PlayIcon, RestartIcon, ShareIcon, WolfIcon } from './icons'
 
 const click = (fn: () => void) => () => { bus.emit('ui', {}); fn() }
 
@@ -14,6 +16,31 @@ function Btn({ children, onClick, kind = '', focus }: { children: ReactNode; onC
 }
 
 const play = () => { if (seenTutorial()) startRun(); else game().set({ phase: 'tutorial' }) }
+
+function Install() {
+  const way = useInstall((s) => s.way)
+  const [help, setHelp] = useState(false)
+  if (!way) return null
+  return (
+    <>
+      <Btn kind="btn-soft btn-install" onClick={() => { if (way === 'prompt') void promptInstall(); else setHelp(true) }}><InstallIcon />Install</Btn>
+      {help && createPortal(
+        <div className="screen shade install-help">
+          <div className="panel" role="dialog" aria-label="Add to Home Screen">
+            <h2>Add to Home Screen</h2>
+            <ol>
+              <li>Tap <b>Share</b> <ShareIcon /> in your browser. It may be inside the <b>•••</b> menu.</li>
+              <li>Scroll down and choose <b>Add to Home Screen</b>.</li>
+              <li>Open <b>Bunny vs Wolf</b> from its new icon.</li>
+            </ol>
+            <Btn kind="btn-big" focus onClick={() => setHelp(false)}>Got it</Btn>
+          </div>
+        </div>,
+        document.querySelector('.app')!,
+      )}
+    </>
+  )
+}
 
 function Start() {
   const best = useGame((s) => s.best)
@@ -30,6 +57,7 @@ function Start() {
         <div className="row">
           <Btn kind="btn-big" onClick={play} focus>{ready ? <><PlayIcon />Play</> : 'Setting the table…'}</Btn>
           <Btn kind="btn-soft" onClick={() => game().set({ phase: 'tutorial' })}>How to play</Btn>
+          <Install />
           <SoundButton />
         </div>
         {best > 0 && <p className="best">Best score {best.toLocaleString()}</p>}
