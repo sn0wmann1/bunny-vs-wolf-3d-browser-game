@@ -505,4 +505,5 @@ export const KU: Record<string, [sorani: string, badini: string]> = {
   "Dash straight through a pounce, not away from it.": ["بە خێرایی بەناو پەلامارەکەدا بڕۆ، نەک لێی ڕابکە.", "ب لەز د ناڤ هێرشێرا دەرباز ببە، نە ژێ بڕەڤە."],
   "Hit the wolf while it catches its breath.": ["کاتێک گورگەکە هەناسە دەدات لێی بدە.", "دەمێ گورگ بێهنا خۆ ڤەددەت لێ بدە."],
   "Language": ["زمان", "زمان"],
+  "Privacy policy": ["سیاسەتی تایبەتمەندی", "سیاسەتا تایبەتمەندیێ"],
 }

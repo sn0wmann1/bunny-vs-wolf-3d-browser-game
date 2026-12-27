@@ -102,6 +102,7 @@ export function SettingsPage() {
       <CalmSwitch on={calm} />
       <h3>{t('Other')}</h3>
       {inRun ? <p className="empty">{t('There is one more setting, but it asks not to be touched during a run.')}</p> : <Annoy />}
+      <p className="legal"><a href="https://bunny-vs-wolf.vercel.app/privacy.html" target="_blank" rel="noreferrer">{t('Privacy policy')}</a></p>
     </>
   )
 }

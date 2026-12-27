@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { game } from '../game/store'
+import { inApp } from './android'
 
 interface InstallEvent extends Event {
   prompt: () => Promise<void>
@@ -26,6 +27,7 @@ export async function promptInstall() {
 }
 
 export function installPwa() {
+  if (inApp) return
   addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault()
     useInstall.setState({ way: 'prompt', event: e as InstallEvent })

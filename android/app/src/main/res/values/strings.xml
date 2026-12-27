@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bunny vs Wolf</string>
+    <string name="title_activity_main">Bunny vs Wolf</string>
+    <string name="package_name">io.github.sn0wmann1.bunnyvswolf</string>
+    <string name="custom_url_scheme">io.github.sn0wmann1.bunnyvswolf</string>
+</resources>

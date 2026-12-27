@@ -86,6 +86,21 @@ The game is a PWA: it runs full screen from its own icon and works offline after
 The build writes `sw.js` from `src/pwa/sw.js` with the exact file list. New versions are picked up
 from the menu, never in the middle of a run.
 
+## Android app
+
+`android/` wraps the build with [Capacitor](https://capacitorjs.com), so the whole game ships inside the app and works
+offline from the first launch. The app does not update itself from the website: publish a new version for each release.
+
+1. Install Node 24 or newer, Java 21 and the Android SDK (or Android Studio).
+2. For the online leaderboard, put the two `VITE_SUPABASE_…` settings in `.env.android.local`.
+3. Create `android/keystore.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword` for your
+   upload key. Git ignores both files and the key. Never commit them.
+4. Raise `versionCode` and `versionName` in `android/app/build.gradle`.
+5. `npm run android`, then `cd android && ./gradlew bundleRelease`. Upload
+   `android/app/build/outputs/bundle/release/app-release.aab` to the Play Console.
+
+The store texts, pictures and form answers are in `store/`. The privacy policy is `public/privacy.html`.
+
 ## Structure
 
 - `src/game`: tuning (`config.ts`), UI state (`store.ts`), progress, codes, input, island layout, event bus
@@ -93,7 +108,7 @@ from the menu, never in the middle of a run.
 - `src/models`: procedural bunny and wolf rigs and their animation
 - `src/scene`: React Three Fiber world, physics bodies, camera, particles, post effects
 - `src/ui`: HUD, keycaps, touch controls, screens
-- `src/pwa`: service worker and install prompt
+- `src/pwa`: service worker, install prompt and the Android back button
 - `src/audio`: synthesised sound effects, ambience and music
 
 Balance lives in `src/game/config.ts`. Obstacles live in `src/game/layout.ts`; colliders, wolf

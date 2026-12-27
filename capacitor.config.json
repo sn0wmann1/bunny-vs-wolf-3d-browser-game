@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.sn0wmann1.bunnyvswolf",
+  "appName": "Bunny vs Wolf",
+  "webDir": "dist",
+  "backgroundColor": "#8a5a37",
+  "zoomEnabled": false
+}
