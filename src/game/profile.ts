@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { MAX_LEVEL, type CodeId } from './codes'
+import { HATS, type HatId } from './hats'
 import { read, save } from './store'
 
 /** Everything that outlives a run. Saved in this browser only. */
@@ -18,6 +19,15 @@ export interface Profile {
   awards: string[]
   used: CodeId[]
   daily: { date: string; done: string[] }
+  /** Chaos Mode keeps its own books. */
+  chaosRuns: number
+  chaosWins: number
+  chaosBest: number
+  /** Different kinds of trouble met so far. */
+  trouble: string[]
+  hat: HatId | null
+  /** Times the DO NOT ANNOY button was pressed. */
+  annoyed: number
 }
 
 /** XP needed to go from level `l` to the next. */
@@ -47,6 +57,8 @@ function load(): Profile {
     carrots: num(p.carrots), wins: num(p.wins), runs: num(p.runs),
     best: num(p.best, num(Number(read('bvw.best')))), bestStage: num(p.bestStage, 1) || 1, bestTime: num(p.bestTime),
     eggs: list(p.eggs), awards: list(p.awards), used: list<CodeId>(p.used),
+    chaosRuns: num(p.chaosRuns), chaosWins: num(p.chaosWins), chaosBest: num(p.chaosBest), trouble: list(p.trouble), annoyed: num(p.annoyed),
+    hat: HATS.find((h) => h.id === p.hat && list(p.awards).includes(h.award))?.id ?? null,
     daily: p.daily?.date === dayOf() ? { date: p.daily.date, done: list(p.daily.done) } : { date: dayOf(), done: [] },
   }
 }

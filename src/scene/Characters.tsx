@@ -13,6 +13,7 @@ import { animateWolf } from '../models/animateWolf'
 import { buildBunny } from '../models/bunny'
 import { buildWolf } from '../models/wolf'
 import { G } from '../sim/state'
+import { C } from '../sim/chaos'
 import { step } from '../sim/step'
 import { GROUP } from './Colliders'
 import { costumes } from './costumes'
@@ -84,6 +85,7 @@ export function Characters() {
       if (!game().fx.includes('FROZENWORLD')) animateWolf(wolf, dt)
     }
     dress(dt)
+    wolfVis.current!.scale.setScalar(C.wolfScale)
     bunnyVis.current!.getWorldPosition(drawn.bunny).setY(0)
     wolfVis.current!.getWorldPosition(drawn.wolf).setY(0)
 
@@ -94,7 +96,7 @@ export function Characters() {
       ;((m as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.55 / (1 + y * 0.5)
     }
     place(blobs.current!.children[0], drawn.bunny, G.bunny.scale * 1.75, G.bunny.y)
-    place(blobs.current!.children[1], drawn.wolf, 2.2, G.wolf.y)
+    place(blobs.current!.children[1], drawn.wolf, 2.2 * C.wolfScale, G.wolf.y)
 
     // Lunge telegraph: a red strip on the grass showing where the wolf will land.
     const c = cone.current!
@@ -104,7 +106,7 @@ export function Characters() {
       const p = Math.min(1, w.t / w.dur)
       c.position.set(drawn.wolf.x, 0.045, drawn.wolf.z)
       c.rotation.y = w.yaw
-      c.scale.set(1, 1, 0.45 + p * 0.55)
+      c.scale.set(C.wolfScale, 1, 0.45 + p * 0.55)
       ;(c.material as THREE.MeshBasicMaterial).opacity = 0.4 + p * 0.35
     }
   })

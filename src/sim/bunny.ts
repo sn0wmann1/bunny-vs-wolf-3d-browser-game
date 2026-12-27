@@ -5,21 +5,22 @@ import { input } from '../game/input'
 import { game } from '../game/store'
 import { damp, dampAngle, wrapAngle } from '../lib/math'
 import { hitWolf } from './combat'
+import { C, chaosOn, wolfRadius } from './chaos'
 import { G, dirX, dirZ } from './state'
 
 const on = (id: CodeId) => game().fx.includes(id)
 /** Moon jumps hang in the air for longer. */
-export const hopTime = () => BUNNY.hop.duration * (on('MOONJUMP') ? 2 : 1)
+const floaty = () => on('MOONJUMP') || chaosOn('GRAVITY')
+export const hopTime = () => BUNNY.hop.duration * (floaty() ? 2 : 1)
 let mend = 0
+let swapped = -1
 
 const mv = { x: 0, y: 0 }
-const camSin = Math.sin(CAM_YAW)
-const camCos = Math.cos(CAM_YAW)
 
 /** Springy growth so every size change overshoots a touch, like a toy. */
 export function updateGrowth(dt: number) {
   const b = G.bunny
-  const goal = b.targetScale * (on('MEGABUNNY') ? 2 : 1)
+  const goal = b.targetScale * (on('MEGABUNNY') ? 2 : 1) * (chaosOn('TINY') ? 0.45 : 1)
   b.scaleVel += ((goal - b.scale) * 130 - b.scaleVel * 13) * dt
   b.scale += b.scaleVel * dt
   // Capped so a mega bunny still fits between the rocks.
@@ -41,14 +42,24 @@ export function updateBunny(dt: number) {
   b.growT += dt
   b.munchT += dt
 
-  // Screen-space input to world space, relative to the fixed camera heading.
+  // Screen-space input to world space, relative to the camera heading.
   input.move(mv)
+  if (chaosOn('REVERSE')) { mv.x *= -1; mv.y *= -1 }
+  if (chaosOn('SCRAMBLE')) [mv.x, mv.y] = [mv.x * C.bend[0] + mv.y * C.bend[1], mv.x * C.bend[2] + mv.y * C.bend[3]]
+  // While the camera spins, "up" stays up on screen.
+  const cam = C.camYaw ? C.viewYaw : CAM_YAW
+  const camSin = Math.sin(cam)
+  const camCos = Math.cos(cam)
   const wx = mv.x * camCos - mv.y * camSin
   const wz = -mv.x * camSin - mv.y * camCos
   const wish = Math.hypot(wx, wz)
   if (wish > 0.1) { b.dx = wx / wish; b.dz = wz / wish }
 
   if (b.action === 'none') {
+    if (chaosOn('SCRAMBLE') && C.swap && stage >= 2 && swapped !== input.presses) {
+      swapped = input.presses
+      ;[input.actionBuffer, input.dashBuffer] = [input.dashBuffer, input.actionBuffer]
+    }
     if (input.dashBuffer > 0 && (stage >= 2 || on('SUPERDASH')) && b.cdDash <= 0) startDash()
     else if (input.actionBuffer > 0 && b.cdAction <= 0) startAction()
   }
@@ -63,7 +74,7 @@ export function updateBunny(dt: number) {
   switch (b.action) {
     case 'hop': {
       const p = b.t / hopTime()
-      b.y = Math.sin(Math.min(1, p) * Math.PI) * BUNNY.hop.height * (on('MOONJUMP') ? 3.2 : 1)
+      b.y = Math.sin(Math.min(1, p) * Math.PI) * BUNNY.hop.height * (floaty() ? 3.2 : 1)
       tx = b.dx * def.speed * BUNNY.hop.speedMul
       tz = b.dz * def.speed * BUNNY.hop.speedMul
       b.ghost = true
@@ -87,7 +98,7 @@ export function updateBunny(dt: number) {
     }
     case 'kick': {
       const k = BUNNY.kick
-      if (on('MOONJUMP')) b.y = Math.sin(Math.min(1, b.t / k.duration) * Math.PI) * 2.2
+      if (floaty()) b.y = Math.sin(Math.min(1, b.t / k.duration) * Math.PI) * 2.2
       tx *= 0.5
       tz *= 0.5
       if (!b.actionHit && b.t >= k.hitFrom && b.t <= k.hitTo && wolfWithin(k.reach)) {
@@ -102,7 +113,7 @@ export function updateBunny(dt: number) {
       const s = BUNNY.slam
       const air = Math.min(1, Math.max(0, (b.t - 0.12) / (s.impactAt - 0.12)))
       // Slow rise, fast fall.
-      b.y = b.t < s.impactAt ? Math.sin(Math.PI * Math.pow(air, 0.75)) * s.height * (on('MOONJUMP') ? 1.8 : 1) : 0
+      b.y = b.t < s.impactAt ? Math.sin(Math.PI * Math.pow(air, 0.75)) * s.height * (floaty() ? 1.8 : 1) : 0
       const m = b.t < s.impactAt ? 0.95 : 0
       tx *= m
       tz *= m
@@ -157,7 +168,7 @@ export function updateBunny(dt: number) {
 function wolfWithin(reach: number): boolean {
   const b = G.bunny
   const w = G.wolf
-  return Math.hypot(w.x - b.x, w.z - b.z) < b.radius + 0.68 + reach
+  return Math.hypot(w.x - b.x, w.z - b.z) < b.radius + wolfRadius() + reach
 }
 
 function startDash() {

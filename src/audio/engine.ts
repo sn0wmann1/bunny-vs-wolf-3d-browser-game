@@ -197,6 +197,22 @@ function wire() {
   bus.on('egg', () => [84, 83, 79, 73, 72, 80, 84, 88].forEach((n, i) => tone({ f: NOTE(n), dur: 0.2, type: 'triangle', vol: 0.2, at: i * 0.11 })))
   bus.on('star', () => tone({ f: 2600, to: 420, dur: 0.4, type: 'triangle', vol: 0.12 }))
   bus.on('notice', ({ tone: t }) => { if (t === 'award') [79, 84, 88].forEach((n, i) => tone({ f: NOTE(n), dur: 0.4, type: 'triangle', vol: 0.2, at: i * 0.1 })) })
+  bus.on('chaos', ({ id }) => {
+    if (id === 'FAKEWIN') return [72, 76, 79, 84, 79, 84, 88].forEach((n, i) => tone({ f: NOTE(n), dur: 0.3, type: 'triangle', vol: 0.22, at: i * 0.1 }))
+    // A villain's sting, then a rattle.
+    ;[66, 60, 54].forEach((n, i) => { tone({ f: NOTE(n), dur: 0.34, type: 'sawtooth', vol: 0.13, at: i * 0.12 }); tone({ f: NOTE(n + 6), dur: 0.34, type: 'square', vol: 0.05, at: i * 0.12 }) })
+    noise({ dur: 0.7, f: 300, to: 2600, type: 'bandpass', q: 2, vol: 0.22 })
+  })
+  bus.on('fooled', () => [67, 63, 59, 55].forEach((n, i) => tone({ f: NOTE(n), to: NOTE(n) * 0.94, dur: i === 3 ? 0.8 : 0.26, type: 'sawtooth', vol: 0.13, at: i * 0.24, vib: 6 })))
+  bus.on('poof', () => { noise({ dur: 0.25, f: 2400, to: 500, vol: 0.2 }); tone({ f: 900, to: 180, dur: 0.2, vol: 0.12 }) })
+  bus.on('burn', () => noise({ dur: 0.7, f: 3800, to: 900, type: 'highpass', vol: 0.22 }))
+  bus.on('traitor', () => tone({ f: 240, to: 90, dur: 0.22, type: 'square', vol: 0.16 }))
+  bus.on('scramble', () => [520, 390, 660].forEach((f, i) => tone({ f, dur: 0.06, type: 'square', vol: 0.09, at: i * 0.06 })))
+  bus.on('quake', () => { noise({ dur: 0.6, f: 160, to: 60, vol: 0.5 }); tone({ f: 58, to: 34, dur: 0.5, vol: 0.4 }) })
+  bus.on('smash', () => { tone({ f: 150, to: 36, dur: 0.4, vol: 0.55 }); tone({ f: 2100, dur: 0.03, type: 'square', vol: 0.2 }) })
+  bus.on('boss', ({ on }) => (on ? [36, 37, 36, 42] : [60, 64, 67, 72, 76]).forEach((n, i) => tone({ f: NOTE(n), dur: 0.5, type: 'sawtooth', vol: on ? 0.26 : 0.13, at: i * (on ? 0.3 : 0.1) })))
+  bus.on('narrate', ({ text }) => { for (let i = 0; i < Math.min(9, text.length / 6); i++) tone({ f: 170 + ((text.charCodeAt(i * 5) || 60) % 9) * 16, dur: 0.05, type: 'square', vol: 0.05, at: i * 0.065 }) })
+  bus.on('annoy', ({ n }) => { tone({ f: 420 - Math.min(n, 20) * 15, to: 200 - Math.min(n, 20) * 7, dur: 0.16 + n * 0.012, type: n > 9 ? 'sawtooth' : 'square', vol: 0.13 }) })
   bus.on('levelUp', () => {
     [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => tone({ f: NOTE(n), dur: 0.3, type: 'triangle', vol: 0.22, at: i * 0.07 }))
     for (const n of [60, 67, 72, 76, 84]) tone({ f: NOTE(n), dur: 1.8, type: 'sawtooth', vol: 0.07, at: 0.55, attack: 0.04 })

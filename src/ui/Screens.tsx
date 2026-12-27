@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useRuns } from '../game/runs'
 import { bus } from '../game/bus'
 import { STAGES } from '../game/config'
 import { findEgg, nextUnlock, runXp } from '../game/progress'
@@ -11,6 +12,7 @@ import { goToMenu, startRun } from '../sim/step'
 import { Handbook, PAGES, XpBar, openPage } from './Handbook'
 import { SoundButton } from './Hud'
 import { LevelUp } from './LevelUp'
+import { ChaosMenu } from './Chaos'
 import { TABS } from './emblems'
 import { BunnyIcon, CarrotIcon, HomeIcon, InstallIcon, PlayIcon, RestartIcon, ShareIcon, WolfIcon } from './icons'
 
@@ -20,7 +22,7 @@ function Btn({ children, onClick, kind = '', focus }: { children: ReactNode; onC
   return <button type="button" className={`btn ${kind}`} onClick={click(onClick)} autoFocus={focus}>{children}</button>
 }
 
-const play = () => { if (seenTutorial()) startRun(); else game().set({ phase: 'tutorial' }) }
+const play = () => { game().set({ mode: 'normal' }); if (seenTutorial()) startRun(); else game().set({ phase: 'tutorial' }) }
 
 function Install() {
   const way = useInstall((s) => s.way)
@@ -72,12 +74,13 @@ function Start() {
         <p>Eat carrots. Get huge. Flatten the wolf.</p>
         <div className="row">
           <Btn kind="btn-big" onClick={play} focus>{ready ? <><PlayIcon />Play</> : 'Setting the table…'}</Btn>
-          <Btn kind="btn-soft" onClick={() => game().set({ phase: 'tutorial' })}>How to play</Btn>
+          <Btn kind="btn-soft btn-chaos" onClick={() => game().set({ chaosMenu: true })}>Chaos Mode</Btn>
+          <button type="button" className="round help" aria-label="How to play" onClick={click(() => game().set({ phase: 'tutorial' }))}>?</button>
           <Install />
           <SoundButton />
         </div>
         <nav className="tiles" aria-label="Bunny handbook">
-          {PAGES.map((p) => <button type="button" key={p.id} aria-label={p.title} onClick={() => openPage(p.id)}>{TABS[p.id]}<span>{p.id === 'profile' ? `Level ${lvl}` : p.label}</span></button>)}
+          {PAGES.filter((p) => p.id !== 'settings').map((p) => <button type="button" key={p.id} aria-label={p.title} onClick={() => openPage(p.id)}>{TABS[p.id]}<span>{p.id === 'profile' ? `Level ${lvl}` : p.label}</span></button>)}
         </nav>
         {best > 0 && <p className="best">Best score {best.toLocaleString()}</p>}
       </div>
@@ -149,17 +152,19 @@ const togglePauseQuiet = () => togglePause()
 
 function Stats() {
   const s = useGame()
-  const [record] = useState(() => !s.assisted && s.score > 0 && s.score >= s.best)
+  const best = s.mode === 'chaos' ? s.chaosBest : s.best
+  const sent = useRuns((r) => r.sent)
+  const [record] = useState(() => !s.assisted && s.score > 0 && s.score >= best)
   const next = nextUnlock()
   return (
     <>
-      <div className="final"><b>{s.score.toLocaleString()}</b><span>{s.assisted ? 'Assisted run: not ranked, no XP' : record ? 'New best score!' : `Best ${s.best.toLocaleString()}`}</span></div>
+      <div className="final"><b>{s.score.toLocaleString()}</b><span>{s.assisted ? 'Assisted run: not ranked, no XP' : record ? 'New best score!' : `Best ${best.toLocaleString()}`}</span></div>
       <dl>
         <div><dt>Carrots</dt><dd>{s.carrots}</dd></div>
         <div><dt>Time</dt><dd>{Math.floor(s.time / 60)}:{String(s.time % 60).padStart(2, '0')}</dd></div>
         <div><dt>Size</dt><dd>{STAGES[s.stage].name.replace(' Bunny', '').replace('Bunny ', '')}</dd></div>
       </dl>
-      {!s.assisted && <div className="earned"><XpBar /><small>+{runXp()} XP this run{next ? `. Next code: ${next.id}` : ''}</small></div>}
+      {!s.assisted && <div className="earned"><XpBar /><small>+{runXp()} XP this run{next ? `. Next code: ${next.id}` : ''}{sent === 'sent' ? '. On the global board!' : ''}</small></div>}
     </>
   )
 }
@@ -169,6 +174,7 @@ function Ending({ win }: { win: boolean }) {
   const [show, setShow] = useState(false)
   const angel = useGame((s) => s.snowland)
   const stage = useGame((s) => s.stage)
+  const chaos = useGame((s) => s.mode === 'chaos')
   useEffect(() => { const id = setTimeout(() => setShow(true), win ? 3300 : 1700); return () => clearTimeout(id) }, [win])
   if (!show) return null
   const tip = stage === 1 ? 'Circle the stump. The wolf turns wide.'
@@ -177,8 +183,8 @@ function Ending({ win }: { win: boolean }) {
   return (
     <div className={`screen ending ${win ? 'win' : 'lose'}`}>
       <div className="panel" role="dialog" aria-label={win ? 'Victory' : 'Game over'}>
-        <h2>{win ? (angel ? 'Snow angel!' : 'Bunny wins!') : 'Caught!'}</h2>
-        <p>{win ? (angel ? 'The wolf makes a rather lovely one.' : 'The wolf has reconsidered its diet.') : tip}</p>
+        <h2>{win ? (angel ? 'Snow angel!' : 'Bunny wins!') : chaos ? 'Chaos wins!' : 'Caught!'}</h2>
+        <p>{win ? (angel ? 'The wolf makes a rather lovely one.' : chaos ? 'A real one this time. We checked.' : 'The wolf has reconsidered its diet.') : chaos ? 'Technically, none of that was your fault.' : tip}</p>
         <Stats />
         <div className="col">
           <Btn kind="btn-big" focus onClick={startRun}><RestartIcon />{win ? 'Play again' : 'Try again'}</Btn>
@@ -193,6 +199,7 @@ export function Screens() {
   const phase = useGame((s) => s.phase)
   const page = useGame((s) => s.page)
   const reward = useGame((s) => s.reward)
+  const chaosMenu = useGame((s) => s.chaosMenu)
   // After a run, let the ending play out before celebrating.
   const [ended, setEnded] = useState(false)
   useEffect(() => {
@@ -202,6 +209,7 @@ export function Screens() {
   }, [phase])
   if (reward && (ended || phase === 'paused' || phase === 'menu')) return <LevelUp level={reward} />
   if (page) return <Handbook page={page} />
+  if (chaosMenu && phase === 'menu') return <ChaosMenu />
   switch (phase) {
     case 'menu': return <Start />
     case 'tutorial': return <Tutorial />

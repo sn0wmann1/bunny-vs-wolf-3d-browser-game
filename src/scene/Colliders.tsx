@@ -76,7 +76,13 @@ export function Props() {
       b.applyImpulse({ x: ((p.x - e.x) / d) * 9 * k, y: 9 * k, z: ((p.z - e.z) / d) * 9 * k }, true)
       b.applyTorqueImpulse({ x: 0.2 * k, y: 0.1 * k, z: 0.2 * k }, true)
     }))
-    return () => { reset(); slam() }
+    // Everything loose jumps when the table is bumped.
+    const quake = bus.on('quake', ({ up }) => bodies.current.forEach((b) => {
+      if (!b) return
+      const m = b.mass()
+      b.applyImpulse({ x: (Math.random() - 0.5) * up * m, y: up * m, z: (Math.random() - 0.5) * up * m }, true)
+    }))
+    return () => { reset(); slam(); quake() }
   }, [starts])
 
   // Anything knocked over the fence comes home.

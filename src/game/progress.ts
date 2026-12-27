@@ -3,7 +3,9 @@ import { CODES, MAX_LEVEL } from './codes'
 import { MAX_HEALTH } from './config'
 import { input } from './input'
 import { dayOf, level, levelFor, profile, useProfile } from './profile'
-import { addRun } from './runs'
+import { EVENTS } from './chaosData'
+import { openRun, sendRun } from './global'
+import { addRun, useRuns } from './runs'
 import { game, useGame } from './store'
 import { G } from '../sim/state'
 
@@ -19,10 +21,12 @@ export const EGGS: Record<string, { name: string; text: string }> = {
   moon: { name: 'Moonrise', text: 'You waited, and touched the moon.' },
   homerun: { name: 'Home run', text: 'You sent the beach ball over the fence.' },
   maker: { name: 'A note from the workshop', text: '“Stop poking the pause button and go play!”' },
+  gold: { name: 'The golden carrot', text: 'You bit into solid gold. Teeth intact.' },
+  annoy: { name: 'Do not annoy the game', text: 'You annoyed the game.' },
   angel: { name: 'Snow angel', text: 'You flattened the wolf in Snowland. A secret ending!' },
 }
 
-export const AWARDS: Record<string, { name: string; text: string }> = {
+export const AWARDS: Record<string, { name: string; text: string; chaos?: boolean }> = {
   first: { name: 'First Carrot', text: 'Eat a carrot.' },
   giant: { name: 'Giant Bunny', text: 'Reach the third growth stage.' },
   slayer: { name: 'Wolf Slayer', text: 'Flatten the wolf.' },
@@ -31,6 +35,14 @@ export const AWARDS: Record<string, { name: string; text: string }> = {
   hunter: { name: 'Secret Hunter', text: 'Find 5 secrets.' },
   cheat: { name: 'Cheat Explorer', text: 'Try 5 different cheat codes.' },
   untouchable: { name: 'Untouchable', text: 'Win without a single bite.' },
+  coping: { name: 'Barely Coping', text: 'Last 60 seconds in Chaos Mode.', chaos: true },
+  seenall: { name: 'Seen It All', text: 'Meet every kind of chaos.', chaos: true },
+  gullible: { name: 'Gullible', text: 'Claim a prize that was never yours.', chaos: true },
+  floor: { name: 'Floor Inspector', text: 'Get through the lava without a burn.', chaos: true },
+  chaoswin: { name: 'Certified Chaos', text: 'Flatten the wolf in Chaos Mode.', chaos: true },
+  hr: { name: 'HR Complaint', text: 'Make the developer quit.', chaos: true },
+  uninstall: { name: 'Still Installed', text: 'Win on the hardest chaos setting.', chaos: true },
+  menace: { name: 'Repeat Offender', text: 'Ignore a very clear instruction.', chaos: true },
 }
 
 interface Challenge { id: string; text: string; done: (r: typeof run) => boolean }
@@ -49,17 +61,20 @@ export function todaysChallenges() {
   return [0, 1, 2].map((i) => CHALLENGES[(seed + i * 2) % CHALLENGES.length])
 }
 
-const XP = { carrot: 5, gold: 10, dodge: 6, win: 120, tick: 3, challenge: 60, egg: 75, award: 100 }
+const XP = { carrot: 5, gold: 10, dodge: 6, win: 120, tick: 3, challenge: 60, egg: 75, award: 100, trouble: 8 }
 /** Ceilings per run, so no single trick can be farmed forever. */
-const CAP = { carrots: 200, dodge: 60, survive: 72 }
+const CAP = { carrots: 200, dodge: 60, survive: 72, trouble: 64 }
 const TICK = 5
 
-const fresh = () => ({ id: '', carrots: 0, dodges: 0, bonks: 0, hurt: false, won: false, xp: { carrots: 0, dodge: 0, survive: 0 }, total: 0 })
+const fresh = () => ({ id: '', carrots: 0, golds: 0, dodges: 0, bonks: 0, hurt: false, won: false, xp: { carrots: 0, dodge: 0, survive: 0, trouble: 0 }, total: 0 })
 let run = fresh()
 let pauses: number[] = []
 
 /** Assisted runs still play normally, but earn nothing. */
 const fair = () => game().phase !== 'menu' && !game().assisted
+const chaotic = () => game().mode === 'chaos'
+/** Normal-mode records, awards and challenges stay out of Chaos Mode. */
+const classic = () => fair() && !chaotic()
 
 function gain(n: number, label: string) {
   if (n <= 0) return
@@ -113,6 +128,7 @@ export function award(id: string) {
 }
 
 function checkChallenges() {
+  if (!classic()) return
   const today = dayOf()
   if (profile().daily.date !== today) useProfile.setState({ daily: { date: today, done: [] } })
   for (const c of todaysChallenges()) {
@@ -132,12 +148,16 @@ export function installProgress(): () => void {
       run = fresh()
       run.id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
       game().set({ resume: false })
+      useRuns.setState({ sent: null })
     }),
+    bus.on('begin', () => { if (!game().assisted) openRun(game().mode, game().chaosLevel) }),
     bus.on('collect', ({ gold }) => {
       if (!fair()) return
       run.carrots++
+      if (gold) { run.golds++; findEgg('gold') }
       useProfile.setState((p) => ({ carrots: p.carrots + 1 }))
       capped('carrots', gold ? XP.gold : XP.carrot, 'Carrot')
+      if (!classic()) return
       award('first')
       if (profile().carrots >= 100) award('collector')
       if (game().stage >= 3) award('giant')
@@ -151,19 +171,42 @@ export function installProgress(): () => void {
       if (!fair()) return
       run.won = won
       const s = game()
+      const entry = { id: run.id, name: profile().nick, score, stage: s.stage, carrots: s.carrots, won, time: s.time, at: Date.now(), mode: s.mode, level: s.chaosLevel }
+      addRun(entry)
+      useRuns.setState({ sent: null })
+      const id = run.id
+      void sendRun(entry, run.golds).then((sent) => { if (run.id === id) useRuns.setState({ sent }) })
+      if (won) gain(XP.win, 'Wolf defeated')
+      if (chaotic()) {
+        useProfile.setState((p) => ({ chaosRuns: p.chaosRuns + 1, chaosWins: p.chaosWins + (won ? 1 : 0), chaosBest: Math.max(p.chaosBest, score) }))
+        if (won) award('chaoswin')
+        if (won && s.chaosLevel === 3) award('uninstall')
+        return
+      }
       useProfile.setState((p) => ({
         runs: p.runs + 1, wins: p.wins + (won ? 1 : 0), best: Math.max(p.best, score),
         bestStage: Math.max(p.bestStage, s.stage), bestTime: Math.max(p.bestTime, s.time),
       }))
-      addRun({ id: run.id, name: profile().nick, score, stage: s.stage, carrots: s.carrots, won, time: s.time, at: Date.now() })
       if (won) {
-        gain(XP.win, 'Wolf defeated')
         award('slayer')
         if (s.time < 60) award('speed')
         if (!run.hurt && s.health === MAX_HEALTH) award('untouchable')
       }
       checkChallenges()
     }),
+    bus.on('chaos', ({ id }) => {
+      if (!fair() || profile().trouble.includes(id)) return
+      useProfile.setState((p) => ({ trouble: [...p.trouble, id] }))
+      // Calm effects leave a couple out, which should not cost anyone the award.
+      if (EVENTS.every((e) => profile().trouble.includes(e.id) || (e.wild && game().calm))) award('seenall')
+    }),
+    bus.on('chaosEnd', ({ id, clean }) => {
+      if (!fair() || game().phase !== 'playing') return
+      if (id !== 'FAKEWIN') capped('trouble', XP.trouble, 'Chaos survived')
+      if (clean) award('floor')
+    }),
+    bus.on('fooled', ({ clicked }) => { if (clicked && fair()) award('gullible') }),
+    bus.on('boss', ({ won }) => { if (won && fair()) award('hr') }),
     // Five pauses in quick succession.
     useGame.subscribe((s, p) => {
       if (p.phase !== 'playing' || s.phase !== 'paused' || s.reward || s.resume) return
@@ -172,7 +215,7 @@ export function installProgress(): () => void {
     }),
     bus.on('snowland', () => { if (!game().fx.includes('SNOWLAND')) findEgg('snowland') }),
     useGame.subscribe((s, p) => {
-      if (s.time > p.time && s.time % TICK === 0 && s.phase === 'playing' && fair()) { capped('survive', XP.tick, 'Survival'); checkChallenges() }
+      if (s.time > p.time && s.time % TICK === 0 && s.phase === 'playing' && fair()) { capped('survive', XP.tick, 'Survival'); checkChallenges(); if (chaotic() && s.time >= 60) award('coping') }
     }),
   ]
   // A reward earned just before the page was closed still gets its moment.

@@ -1,12 +1,15 @@
 import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { CARROTS_MAX } from '../game/config'
 import { GeoBuilder, cap, cyl, sph, torus } from '../lib/geo'
 import { characterMaterial } from '../lib/materials'
+import { isTraitor } from '../sim/carrots'
 import { G } from '../sim/state'
 
 const MAX = CARROTS_MAX
+const WHITE = new THREE.Color('#ffffff')
+const RED = new THREE.Color('#ff2038')
 
 function carrotGeometry(gold: boolean) {
   const b = new GeoBuilder()
@@ -49,6 +52,8 @@ export function Carrots() {
   }, [])
   const o = useMemo(() => new THREE.Object3D(), [])
   const clock = useRef(0)
+  // Colours must exist before the first draw, or the shader is built without them.
+  useLayoutEffect(() => { for (let i = 0; i < MAX; i++) normal.current!.setColorAt(i, WHITE) }, [])
 
   useFrame((_, dt) => {
     clock.current += dt
@@ -61,12 +66,17 @@ export function Carrots() {
       // Pops out of the ground with a little overshoot.
       const pop = 1 + 2.7 * Math.pow(p - 1, 3) + 1.7 * Math.pow(p - 1, 2)
       const s = Math.max(0.001, pop) * (c.gold ? 1.12 : 0.98)
-      o.position.set(c.x, 0.5 * pop + Math.sin(t * 2.6 + c.id) * 0.07 + 0.12, c.z)
-      o.rotation.set(0.16, c.rot + t * (c.gold ? 2.6 : 1.4), 0.16, 'YXZ')
+      const bad = isTraitor(c)
+      const fall = c.fall ?? 0
+      o.position.set(c.x, 0.5 * pop + Math.sin(t * 2.6 + c.id) * 0.07 + 0.12 + fall, c.z)
+      o.rotation.set(0.16 + (bad ? Math.sin(t * 26 + c.id) * 0.3 : fall ? t * 9 : 0), c.rot + t * (c.gold ? 2.6 : 1.4), 0.16, 'YXZ')
       o.scale.setScalar(s)
       o.updateMatrix()
       if (c.gold) gold.current!.setMatrixAt(k++, o.matrix)
-      else normal.current!.setMatrixAt(n++, o.matrix)
+      else {
+        normal.current!.setColorAt(n, bad ? RED : WHITE)
+        normal.current!.setMatrixAt(n++, o.matrix)
+      }
       o.position.set(c.x, 0, c.z)
       o.rotation.set(0, c.rot, 0)
       o.scale.setScalar(Math.max(0.001, p))
@@ -81,6 +91,7 @@ export function Carrots() {
     normal.current!.count = n
     gold.current!.count = k
     soil.current!.count = halo.current!.count = Math.min(MAX, G.carrots.length)
+    if (normal.current!.instanceColor) normal.current!.instanceColor.needsUpdate = true
     for (const r of [normal, gold, soil, halo]) r.current!.instanceMatrix.needsUpdate = true
   })
   return (

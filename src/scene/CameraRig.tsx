@@ -5,6 +5,7 @@ import { bus } from '../game/bus'
 import { CAM_YAW } from '../game/config'
 import { game } from '../game/store'
 import { clamp, damp, dampAngle, smooth } from '../lib/math'
+import { C } from '../sim/chaos'
 import { G } from '../sim/state'
 import { drawn } from './Characters'
 
@@ -78,6 +79,8 @@ export function CameraRig() {
       // Lean in on attacks.
       if (G.bunny.action === 'slam') dist += 1.6
       if (G.bunny.action === 'kick') dist -= 0.9
+      yaw = CAM_YAW + C.camYaw
+      if (C.boss) dist += 2.5
     }
 
     c.x = damp(c.x, tx, k, dt)
@@ -85,12 +88,13 @@ export function CameraRig() {
     c.z = damp(c.z, tz, k, dt)
     c.dist = damp(c.dist, dist, k * 0.6, dt)
     c.yaw = dampAngle(c.yaw, yaw, 2.5, dt)
+    C.viewYaw = c.yaw
     c.pitch = damp(c.pitch, pitch, 2.5, dt)
     c.side = damp(c.side, side, 2.5, dt)
     c.down = damp(c.down, down, 2.5, dt)
 
     c.trauma = Math.max(0, c.trauma - dt * 1.7)
-    const q = c.trauma * c.trauma
+    const q = c.trauma * c.trauma * (game().calm ? 0.25 : 1)
     const shX = Math.sin(c.t * 61) * q * 0.55
     const shY = Math.sin(c.t * 73 + 1) * q * 0.5
     const roll = Math.sin(c.t * 47 + 2) * q * 0.025

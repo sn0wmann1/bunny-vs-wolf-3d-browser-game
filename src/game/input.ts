@@ -22,6 +22,8 @@ export const input = {
   /** Seconds left in which a press still counts, so early taps are not lost. */
   actionBuffer: 0,
   dashBuffer: 0,
+  /** Counts presses, so each one can be told apart. */
+  presses: 0,
 
   isDown(c: Control): boolean {
     if (virtual.has(c)) return true
@@ -31,8 +33,7 @@ export const input = {
 
   press(c: Control) {
     if (c === 'pause') return togglePause()
-    if (c === 'action') input.actionBuffer = BUFFER
-    if (c === 'dash') input.dashBuffer = BUFFER
+    buffer(c)
     virtual.add(c)
     notify()
   },
@@ -70,11 +71,19 @@ export const input = {
   },
 }
 
+function buffer(c: Control) {
+  if (c !== 'action' && c !== 'dash') return
+  input.presses++
+  if (c === 'action') input.actionBuffer = BUFFER
+  else input.dashBuffer = BUFFER
+}
+
 function notify() { listeners.forEach((fn) => fn()) }
 
 export function togglePause() {
-  const { phase, set, page, reward } = game()
+  const { phase, set, page, reward, chaosMenu } = game()
   if (reward) return
+  if (chaosMenu) return set({ chaosMenu: false })
   if (page) return set({ page: null })
   if (phase === 'playing') { input.clear(); set({ phase: 'paused' }); bus.emit('ui', {}) }
   else if (phase === 'paused') { input.clear(); set({ phase: 'playing' }); bus.emit('ui', {}) }
@@ -97,8 +106,7 @@ export function installInput(): () => void {
     if (c === 'pause') return togglePause()
     if (!active) return
     downKeys.add(e.code)
-    if (c === 'action') input.actionBuffer = BUFFER
-    if (c === 'dash') input.dashBuffer = BUFFER
+    buffer(c)
     notify()
   }
   const onKeyUp = (e: KeyboardEvent) => { if (downKeys.delete(e.code)) notify() }

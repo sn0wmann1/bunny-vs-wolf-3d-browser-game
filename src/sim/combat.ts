@@ -2,10 +2,12 @@ import { bus, type FloatKind } from '../game/bus'
 import { BUNNY, MAX_HEALTH, STAGES, WOLF, scaleFor, stageFor } from '../game/config'
 import { isFree } from '../game/layout'
 import { game, save } from '../game/store'
+import { betrayed, chaosMult } from './chaos'
 import { G } from './state'
 
 export function addScore(points: number, x: number, z: number, label = '', kind: FloatKind = 'score', y = 1.6) {
   const s = game()
+  points = Math.round(points * chaosMult())
   s.set({ score: s.score + points })
   bus.emit('float', { x, y, z, text: `${label ? label + ' ' : ''}+${points}`, kind })
 }
@@ -17,10 +19,9 @@ export function setWolf(state: typeof G.wolf.state, dur: number) {
   w.dur = dur
 }
 
-/** The wolf's teeth found the bunny. */
-export function hurtBunny() {
+/** The bunny lost a heart, to the wolf's teeth unless told otherwise. */
+export function hurtBunny(fromX = G.wolf.x, fromZ = G.wolf.z) {
   const b = G.bunny
-  const w = G.wolf
   const s = game()
   const health = s.health - 1
   s.set({ health, combo: 0 })
@@ -29,10 +30,10 @@ export function hurtBunny() {
   b.hurtT = 0
   b.action = 'none'
   b.ghost = false
-  const d = Math.hypot(b.x - w.x, b.z - w.z) || 1
+  const d = Math.hypot(b.x - fromX, b.z - fromZ) || 1
   const power = [0, 12, 11, 8, 5][s.stage]
-  b.kx = ((b.x - w.x) / d) * power
-  b.kz = ((b.z - w.z) / d) * power
+  b.kx = ((b.x - fromX) / d) * power
+  b.kz = ((b.z - fromZ) / d) * power
   G.hitStop = 0.07
   bus.emit('hurt', { x: b.x, z: b.z })
   bus.emit('shake', { power: 0.55 })
@@ -62,7 +63,8 @@ export function hitWolf(damage: number, knock: number, stun: number, label: stri
   bus.emit('whimper', {})
 }
 
-export function collect(x: number, z: number, gold: boolean) {
+export function collect(x: number, z: number, gold: boolean, traitor = false) {
+  if (traitor && betrayed(x, z)) return
   const b = G.bunny
   const s = game()
   const combo = G.comboTimer > 0 ? Math.min(s.combo + 1, 5) : 1
@@ -136,8 +138,9 @@ export function endRun(result: 'victory' | 'gameover') {
     setWolf('gloat', 99)
     bus.emit('defeat', {})
   }
-  const best = s.assisted ? s.best : Math.max(s.best, score)
-  if (best > s.best) save('bvw.best', String(best))
-  s.set({ phase: result, score, best, banner: null })
+  const key = s.mode === 'chaos' ? 'chaosBest' : 'best'
+  const best = s.assisted ? s[key] : Math.max(s[key], score)
+  if (best > s[key]) save(`bvw.${key}`, String(best))
+  s.set({ phase: result, score, [key]: best, banner: null, chaos: [], fakeWin: false, patience: null })
   bus.emit('ended', { won: result === 'victory', score })
 }

@@ -6,7 +6,7 @@ export type BunnyAction = 'none' | 'hop' | 'dash' | 'kick' | 'slam'
 export type WolfState =
   | 'intro' | 'chase' | 'prowl' | 'vault' | 'windup' | 'lunge' | 'recover' | 'gloat' | 'stunned' | 'retreat' | 'defeated'
 
-export interface Carrot { id: number; x: number; z: number; gold: boolean; age: number; rot: number; /** From a cheat code, so it does not grow back. */ extra?: boolean }
+export interface Carrot { id: number; x: number; z: number; gold: boolean; age: number; rot: number; /** From a cheat code, so it does not grow back. */ extra?: boolean; /** Height still to fall, for carrots that rain. */ fall?: number }
 
 /**
  * Mutable per-step state. Kept outside React on purpose: it changes 60 times a

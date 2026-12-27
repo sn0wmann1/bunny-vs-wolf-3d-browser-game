@@ -2,6 +2,7 @@ import { bus } from '../game/bus'
 import { CARROTS_MAX, CARROTS_ON_FIELD } from '../game/config'
 import { isFree } from '../game/layout'
 import { collect } from './combat'
+import { chaosOn } from './chaos'
 import { G } from './state'
 
 /** Bonus carrots from cheat codes, near the bunny. */
@@ -48,10 +49,14 @@ export function seedCarrots() {
   }
 }
 
+/** Red carrots bite. Every third one, so there is always something safe to eat. */
+export const isTraitor = (c: { id: number; gold: boolean }) => !c.gold && c.id % 3 === 0 && chaosOn('BETRAYAL')
+
 export function updateCarrots(dt: number) {
   const b = G.bunny
   for (let i = G.carrots.length - 1; i >= 0; i--) {
     const c = G.carrots[i]
+    if (c.fall) { c.fall = Math.max(0, c.fall - 13 * dt); if (!c.fall) bus.emit('sprout', c); continue }
     c.age += dt
     if (c.age < 0.35) continue
     const dx = b.x - c.x
@@ -59,7 +64,14 @@ export function updateCarrots(dt: number) {
     const d = Math.hypot(dx, dz)
     // A gentle magnet makes grabbing feel generous.
     const magnet = b.radius + 1.25
-    if (d < magnet) {
+    if (chaosOn('BETRAYAL')) {
+      // On the run. Slower than any bunny, faster than is dignified.
+      if (d < 5) {
+        const nx = c.x - (dx / d) * 3.1 * dt
+        const nz = c.z - (dz / d) * 3.1 * dt
+        if (isFree(nx, nz, 0.5)) { c.x = nx; c.z = nz }
+      }
+    } else if (d < magnet) {
       const pull = Math.min(d, 9 * (1 - d / magnet + 0.25) * dt)
       c.x += (dx / (d || 1)) * pull
       c.z += (dz / (d || 1)) * pull
@@ -67,7 +79,7 @@ export function updateCarrots(dt: number) {
     if (d < b.radius + 0.4) {
       G.carrots.splice(i, 1)
       if (!c.extra) G.spawnQueue.push(1.1)
-      collect(c.x, c.z, c.gold)
+      collect(c.x, c.z, c.gold, isTraitor(c))
     }
   }
   for (let i = G.spawnQueue.length - 1; i >= 0; i--) {

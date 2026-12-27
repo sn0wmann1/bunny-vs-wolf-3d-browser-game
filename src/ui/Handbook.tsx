@@ -5,7 +5,11 @@ import { STAGES, type Stage } from '../game/config'
 import { cleanNick, levelFor, useProfile, xpAt, xpStep } from '../game/profile'
 import { AWARDS, EGGS, todaysChallenges } from '../game/progress'
 import { ranking, useRuns } from '../game/runs'
-import { game, type Page } from '../game/store'
+import { fetchBoard, online, type Row } from '../game/global'
+import { HATS, type HatId } from '../game/hats'
+import { DIFFICULTY } from '../game/chaosData'
+import { game, useGame, type Mode, type Page } from '../game/store'
+import { SettingsPage } from './Settings'
 import { CodesPage } from './CodesPage'
 import { BunnyIcon } from './icons'
 import { MEDALS, TABS } from './emblems'
@@ -16,6 +20,7 @@ export const PAGES: { id: Page; label: string; title: string }[] = [
   { id: 'awards', label: 'Awards', title: 'Achievements' },
   { id: 'secrets', label: 'Secrets', title: 'Secrets' },
   { id: 'profile', label: 'Profile', title: 'Your bunny' },
+  { id: 'settings', label: 'Settings', title: 'Settings' },
 ]
 export const openPage = (page: Page | null) => { bus.emit('ui', {}); game().set({ page }) }
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
@@ -35,48 +40,95 @@ export function XpBar() {
   )
 }
 
+const Seg = <T extends string>({ label, value, options, onPick }: { label: string; value: T; options: [T, string][]; onPick: (v: T) => void }) => (
+  <div className="seg" role="group" aria-label={label}>
+    {options.map(([v, name]) => <button type="button" key={v} aria-pressed={v === value} onClick={() => { bus.emit('ui', {}); onPick(v) }}>{name}</button>)}
+  </div>
+)
+
 function Ranks() {
   const { runs, last } = useRuns()
-  const [daily, setDaily] = useState(false)
-  const list = useMemo(() => ranking(runs, daily), [runs, daily])
+  const [mode, setMode] = useState<Mode>(() => game().mode)
+  const [span, setSpan] = useState<'all' | 'day'>('all')
+  const [where, setWhere] = useState<'world' | 'here'>(online ? 'world' : 'here')
+  const [world, setWorld] = useState<Row[] | 'loading' | 'failed'>('loading')
+  const daily = span === 'day'
+  useEffect(() => {
+    if (where !== 'world') return
+    let live = true
+    setWorld('loading')
+    fetchBoard(mode, daily).then((r) => { if (live) setWorld(r) }, () => { if (live) setWorld('failed') })
+    return () => { live = false }
+  }, [mode, daily, where, last])
+  const mine = useMemo(() => ranking(runs, daily, mode).map((r, i): Row => ({ ...r, place: i + 1, you: r.id === last })), [runs, daily, mode, last])
+  const list = where === 'here' ? mine : Array.isArray(world) ? world : []
+  const note = where === 'here'
+    ? online ? 'Runs played in this browser.' : 'The best runs played in this browser. Global rankings switch on once an online scoreboard is connected.'
+    : 'Everyone, everywhere. No sign-up: you appear under your nickname. Days start at midnight UTC.'
   return (
     <>
-      <div className="book-lead">
-        <p>The best runs played in this browser. Global rankings switch on once an online scoreboard is connected.</p>
-        <div className="seg" role="group" aria-label="Period">
-          {[false, true].map((d) => <button type="button" key={String(d)} aria-pressed={daily === d} onClick={() => { bus.emit('ui', {}); setDaily(d) }}>{d ? 'Today' : 'All time'}</button>)}
-        </div>
+      <div className="filters">
+        <Seg label="Mode" value={mode} options={[['normal', 'Normal'], ['chaos', 'Chaos']]} onPick={setMode} />
+        <Seg label="Period" value={span} options={[['all', 'All time'], ['day', 'Today']]} onPick={setSpan} />
+        {online && <Seg label="Where" value={where} options={[['world', 'Global'], ['here', 'This device']]} onPick={setWhere} />}
       </div>
-      {list.length === 0 ? <p className="empty">No runs {daily ? 'today' : 'yet'}. Go and make some history!</p> : (
-        <ol className="ranks" key={String(daily)}>
-          {list.map((r, i) => (
-            <li key={r.id} className={`${i < 3 ? `top top${i + 1}` : ''} ${r.id === last ? 'mine' : ''}`} style={{ animationDelay: `${Math.min(i, 12) * 0.035}s` }}>
-              <span className="rank">{i + 1}</span>
-              <div>
-                <b>{r.name}</b>{i === 0 && !daily && <em>Personal best</em>}{r.id === last && <em className="new">Latest run</em>}
-                <small>{STAGES[r.stage as Stage]?.name} · {r.carrots} carrots · {clock(r.time)}{r.won ? ' · Wolf flattened' : ''} · {new Date(r.at).toLocaleDateString()}</small>
-              </div>
-              <strong>{r.score.toLocaleString()}</strong>
-            </li>
-          ))}
-        </ol>
-      )}
+      <div className="book-lead"><p>{note} Runs that used codes are never ranked.</p></div>
+      {where === 'world' && world === 'loading' ? <p className="empty" role="status">Asking around…</p>
+        : where === 'world' && world === 'failed' ? <p className="empty" role="status">Cannot reach the scoreboard right now. Your runs are safe on this device.</p>
+          : list.length === 0 ? <p className="empty">No runs {daily ? 'today' : 'yet'}. Go and make some history!</p> : (
+            <ol className="ranks" key={`${mode}${span}${where}`}>
+              {list.map((r, i) => (
+                <li key={r.id} className={`${r.place < 4 ? `top top${r.place}` : ''} ${r.you ? 'mine' : ''}`} style={{ animationDelay: `${Math.min(i, 12) * 0.035}s` }}>
+                  <span className="rank">{r.place}</span>
+                  <div>
+                    <b>{r.name}</b>{where === 'here' && i === 0 && !daily && <em>Personal best</em>}{r.you && <em className="new">{where === 'here' ? 'Latest run' : 'You'}</em>}
+                    <small>{mode === 'chaos' && `${DIFFICULTY[r.level].name} · `}{STAGES[r.stage as Stage]?.name} · {r.carrots} carrots · {clock(r.time)}{r.won ? ' · Wolf flattened' : ''} · {new Date(r.at).toLocaleDateString()}</small>
+                  </div>
+                  <strong>{r.score.toLocaleString()}</strong>
+                </li>
+              ))}
+            </ol>
+          )}
     </>
   )
 }
 
 function Awards() {
   const got = useProfile((p) => p.awards)
+  const shelf = (chaos: boolean) => (
+    <ul className="medals">
+      {Object.entries(AWARDS).filter(([, a]) => !!a.chaos === chaos).map(([id, a]) => {
+        const hat = HATS.find((h) => h.award === id)
+        return (
+          <li key={id} className={got.includes(id) ? 'got' : ''}>
+            <div>{MEDALS[id]}</div><b>{a.name}</b><small>{a.text}</small>{hat && <small className="gift">Reward: {hat.name}</small>}
+          </li>
+        )
+      })}
+    </ul>
+  )
   return (
     <>
       <div className="book-lead"><p><b>{got.length} of {Object.keys(AWARDS).length}</b> earned. Each one is worth 100 XP.</p></div>
-      <ul className="medals">
-        {Object.entries(AWARDS).map(([id, a]) => (
-          <li key={id} className={got.includes(id) ? 'got' : ''}>
-            <div>{MEDALS[id]}</div><b>{a.name}</b><small>{a.text}</small>
-          </li>
-        ))}
-      </ul>
+      {shelf(false)}
+      <h3>Chaos Mode</h3>
+      {shelf(true)}
+    </>
+  )
+}
+
+function Wardrobe() {
+  const { hat, awards } = useProfile()
+  const wear = (id: HatId | null) => { bus.emit('ui', {}); useProfile.setState({ hat: id }) }
+  return (
+    <>
+      <h3>Wardrobe</h3>
+      <div className="hats" role="group" aria-label="Wardrobe">
+        <button type="button" aria-pressed={!hat} onClick={() => wear(null)}>Just ears</button>
+        {HATS.map((h) => awards.includes(h.award)
+          ? <button type="button" key={h.id} aria-pressed={hat === h.id} onClick={() => wear(h.id)}>{h.name}</button>
+          : <button type="button" key={h.id} disabled title={`Earn “${AWARDS[h.award].name}”`}>🔒 {AWARDS[h.award].name}</button>)}
+      </div>
     </>
   )
 }
@@ -115,14 +167,16 @@ function ProfilePage() {
       </div>
       <XpBar />
       <dl className="stats">{stats.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      {p.chaosRuns > 0 && <dl className="stats"><div><dt>Chaos best</dt><dd>{p.chaosBest.toLocaleString()}</dd></div><div><dt>Chaos runs</dt><dd>{p.chaosRuns}</dd></div><div><dt>Chaos wins</dt><dd>{p.chaosWins}</dd></div></dl>}
+      <Wardrobe />
       <h3>Today's challenges</h3>
       <ul className="tasks">{todaysChallenges().map((c) => <li key={c.id} className={p.daily.done.includes(c.id) ? 'got' : ''}>{c.text}<b>{p.daily.done.includes(c.id) ? 'Done' : '+60 XP'}</b></li>)}</ul>
-      <p className="empty">Saved in this browser. Clearing site data erases it.</p>
+      <p className="empty">Saved in this browser. Clearing site data erases it.{online ? ' Ranked runs are also sent, with your nickname, to the global leaderboard.' : ''}</p>
     </>
   )
 }
 
-const VIEW = { codes: CodesPage, ranks: Ranks, awards: Awards, secrets: Secrets, profile: ProfilePage }
+const VIEW = { codes: CodesPage, ranks: Ranks, awards: Awards, secrets: Secrets, profile: ProfilePage, settings: SettingsPage }
 
 /** The secret bunny handbook: one book, five chapters. */
 export function Handbook({ page }: { page: Page }) {
@@ -135,10 +189,11 @@ export function Handbook({ page }: { page: Page }) {
     addEventListener('keydown', onKey, true)
     return () => removeEventListener('keydown', onKey, true)
   }, [])
+  const anger = useGame((s) => s.anger)
   const title = PAGES.find((x) => x.id === page)!.title
   return (
     <div className="screen shade">
-      <div className="book" role="dialog" aria-label={title}>
+      <div className={`book anger-${anger}`} role="dialog" aria-label={title}>
         <nav aria-label="Chapters">
           {PAGES.map((x) => <button type="button" key={x.id} aria-current={x.id === page ? 'page' : undefined} onClick={() => openPage(x.id)}>{TABS[x.id]}<span>{x.label}</span></button>)}
         </nav>

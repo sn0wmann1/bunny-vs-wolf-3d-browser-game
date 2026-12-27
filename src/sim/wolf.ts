@@ -5,6 +5,7 @@ import { OBSTACLES, isFree } from '../game/layout'
 import { game } from '../game/store'
 import { damp, turnToward, wrapAngle } from '../lib/math'
 import { addScore, hitWolf, hurtBunny, setWolf } from './combat'
+import { C, chaosOn, wolfRadius } from './chaos'
 import { G, dirX, dirZ } from './state'
 import { steer } from './steering'
 
@@ -29,7 +30,8 @@ export function updateWolf(dt: number) {
     w.hitT += dt
     return
   }
-  if (on('WOLFDANCE') && w.state !== 'stunned') {
+  // Under a disco ball the wolf must dance every third second or so.
+  if ((on('WOLFDANCE') || (chaosOn('DISCO') && G.time % 3 < 1.2 && w.state !== 'lunge')) && w.state !== 'stunned' && w.state !== 'intro') {
     w.hitT += dt
     brake(dt)
     w.kx = damp(w.kx, 0, 4.2, dt)
@@ -38,7 +40,8 @@ export function updateWolf(dt: number) {
     w.y = Math.abs(Math.sin(G.time * 8)) * 0.5
     return
   }
-  if (on('SECRETWOLF') || on('SHADOWBUNNY')) w.attackCd = Math.max(w.attackCd, 0.5)
+  // The floor burns paws too, so lava comes with a truce.
+  if (on('SECRETWOLF') || on('SHADOWBUNNY') || chaosOn('LAVA')) w.attackCd = Math.max(w.attackCd, 0.5)
   if (on('SHADOWBUNNY') && Math.hypot(G.decoy.x - w.x, G.decoy.z - w.z) < 1.8) {
     for (let i = 0; i < 20; i++) {
       const a = Math.random() * Math.PI * 2
@@ -46,7 +49,13 @@ export function updateWolf(dt: number) {
       if (isFree(Math.cos(a) * r, Math.sin(a) * r, 1)) { G.decoy = { x: Math.cos(a) * r, z: Math.sin(a) * r }; break }
     }
   }
-  if (!on('SLOWWOLF')) return think(dt)
+  if (!on('SLOWWOLF')) {
+    think(dt)
+    // All that wolf takes some moving.
+    if (C.wolfScale > 1.1 && w.state === 'chase') { w.vx *= 0.82; w.vz *= 0.82 }
+    if (chaosOn('GRAVITY')) w.y += 0.6 + Math.sin(G.time * 2) * 0.3
+    return
+  }
   think(dt * 0.45)
   w.vx *= 0.45
   w.vz *= 0.45
@@ -86,7 +95,7 @@ function think(dt: number) {
       const gz = dz + b.vz * lead
       if (tryVault(dt, dx, dz, dist)) break
       run(gx, gz, def.wolfSpeed * (w.sprint > 0 ? 1.28 : 1), dist, dt)
-      const reach = b.radius + WOLF.radius + WOLF.attackReach
+      const reach = b.radius + wolfRadius() + WOLF.attackReach
       const aligned = Math.abs(wrapAngle(toBunny - w.yaw)) < 0.6
       if (dist < reach && aligned && w.attackCd <= 0 && b.invuln <= 0.15) {
         w.windupTime = def.wolfWindup
@@ -129,7 +138,7 @@ function think(dt: number) {
       w.vz = w.dirZ * w.speed
       w.y = Math.sin((Math.min(1, w.t / w.dur)) * Math.PI) * 0.45
       w.minDist = Math.min(w.minDist, dist)
-      if (dist < b.radius + WOLF.radius + 0.32 && b.invuln <= 0) {
+      if (dist < b.radius + wolfRadius() + 0.32 && b.invuln <= 0) {
         w.didHit = true
         hurtBunny()
         if (game().phase !== 'playing') return
@@ -138,7 +147,7 @@ function think(dt: number) {
         break
       }
       // Stopped dead mid-leap by scenery: bonk!
-      if (w.t > 0.1 && Math.hypot(w.ax, w.az) < w.speed * 0.35 && dist > b.radius + WOLF.radius + 0.35) {
+      if (w.t > 0.1 && Math.hypot(w.ax, w.az) < w.speed * 0.35 && dist > b.radius + wolfRadius() + 0.35) {
         w.kx = -w.dirX * 5
         w.kz = -w.dirZ * 5
         w.hitT = 0
@@ -149,7 +158,7 @@ function think(dt: number) {
         break
       }
       if (w.t >= w.dur) {
-        if (w.minDist < b.radius + WOLF.radius + 1.3) { addScore(50, b.x, b.z, 'DODGE', 'dodge', 1.8); bus.emit('dodge', {}) }
+        if (w.minDist < b.radius + wolfRadius() + 1.3) { addScore(50, b.x, b.z, 'DODGE', 'dodge', 1.8); bus.emit('dodge', {}) }
         w.attackCd = 1.1
         setWolf('recover', WOLF.recover)
       }

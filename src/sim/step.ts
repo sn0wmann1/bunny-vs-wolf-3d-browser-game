@@ -6,25 +6,30 @@ import { FRESH_RUN, game } from '../game/store'
 import { clamp, damp, lerp, smooth, wrapAngle } from '../lib/math'
 import { updateBunny, updateGrowth } from './bunny'
 import { seedCarrots, updateCarrots } from './carrots'
+import { C, resetChaos, tickChaos, tickFreeze, chaosOn } from './chaos'
 import { G, resetState } from './state'
 import { updateWolf } from './wolf'
 
 export function startRun() {
   resetState()
+  resetChaos()
   input.clear()
   seedCarrots()
   bus.emit('reset', {})
   clearTimed()
-  game().set({ ...FRESH_RUN, phase: 'playing', page: null })
+  game().set({ ...FRESH_RUN, phase: 'playing', page: null, chaosMenu: false })
   beginRunCheats()
+  bus.emit('begin', {})
 }
 
 export function goToMenu() {
   resetState()
+  resetChaos()
+  C.summon = false
   input.clear()
   bus.emit('reset', {})
   clearTimed()
-  game().set({ ...FRESH_RUN, phase: 'menu', page: null, assisted: false })
+  game().set({ ...FRESH_RUN, phase: 'menu', page: null, assisted: false, mode: 'normal' })
 }
 
 /** One fixed 60 Hz tick. Positions come from Rapier; we write velocities. */
@@ -32,8 +37,8 @@ export function step(dt: number) {
   const { phase } = game()
   G.phaseTime += dt
   if (phase === 'menu' || phase === 'tutorial') return menuStep(dt)
-  if (G.hitStop > 0) {
-    G.hitStop -= dt
+  if (G.hitStop > 0 || (phase === 'playing' && tickFreeze(dt))) {
+    G.hitStop = Math.max(0, G.hitStop - dt)
     G.bunny.vx = G.bunny.vz = G.wolf.vx = G.wolf.vz = 0
     return
   }
@@ -41,6 +46,8 @@ export function step(dt: number) {
   if (phase === 'playing') {
     input.tick(dt)
     tickCheats(dt)
+    tickChaos(dt)
+    if (game().phase !== 'playing') return
     updateBunny(dt)
     if (game().phase === 'playing') updateWolf(dt)
     if (game().phase === 'playing') updateCarrots(dt)
@@ -74,6 +81,8 @@ function updateThreat(dt: number) {
   if (game().fx.includes('FROZENWORLD')) { target = 0; mood = 'Frozen solid' }
   if (game().fx.includes('SHADOWBUNNY')) { target = 0.1; mood = 'Where did it go?' }
   if (game().fx.includes('SECRETWOLF')) { target = 0.15; mood = 'Just a gentleman' }
+  if (chaosOn('DISCO') && w.state === 'chase') mood = 'Dancing'
+  if (chaosOn('GIANTWOLF') && w.state === 'chase') mood = 'Enormous'
   if (w.state === 'intro') { target = 0.3; mood = 'Smells a snack' }
   G.threat = damp(G.threat, target, 7, dt)
   G.mood = mood

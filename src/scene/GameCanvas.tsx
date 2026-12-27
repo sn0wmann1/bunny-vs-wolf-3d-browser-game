@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { game, useGame } from '../game/store'
 import { CameraRig } from './CameraRig'
 import { Carrots } from './Carrots'
+import { ChaosFX, ChaosGravity } from './ChaosFX'
 import { CheatFX } from './CheatFX'
 import { Characters } from './Characters'
 import { Props, StaticColliders } from './Colliders'
@@ -49,9 +50,11 @@ export function GameCanvas() {
         <Decor dense={quality !== 'low'} />
         <Grass count={q.grass} />
         <CheatFX />
+        <ChaosFX />
         <Secrets />
         <Snowland flakes={q.flakes} />
         <Physics timeStep={1 / 60} paused={paused} gravity={[0, -18, 0]}>
+          <ChaosGravity />
           <StaticColliders />
           <Characters />
           <Props />

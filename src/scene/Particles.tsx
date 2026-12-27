@@ -72,6 +72,18 @@ export function Particles() {
         ring(x, z, 5, 0.6, color)
         ring(x, z, 3, 0.45, '#ffffff')
       }),
+      bus.on('poof', ({ x, z }) => {
+        balls.burst(x, z, { n: 22, colors: ['#b07cff', '#e4d4ff', '#ffffff'], speed: 4, up: 4, size: 0.3, life: 0.7, g: -1, drag: 2.5, y: 0.8 })
+        ring(x, z, 2, 0.4, '#b07cff')
+      }),
+      bus.on('burn', ({ x, z }) => balls.burst(x, z, { n: 30, colors: ['#ff5a1c', '#ffc93c', '#5a4a4a'], speed: 3, up: 8, size: 0.24, life: 0.9, g: 4, drag: 1, y: 0.2 })),
+      bus.on('traitor', ({ x, z }) => stars.burst(x, z, { n: 16, colors: ['#ff2038', '#ff8a2a'], speed: 5, up: 6, size: 0.2, life: 0.7, g: 10, y: 0.6 })),
+      bus.on('smash', ({ x, z }) => {
+        balls.burst(x, z, { n: 40, colors: ['#c9a06a', '#7cc242', '#ffffff'], speed: 8, up: 7, size: 0.24, life: 0.9, g: 14, y: 0.2 })
+        ring(x, z, 5, 0.5, '#ff5a3c')
+      }),
+      bus.on('fakeWin', () => balls.burst(drawn.bunny.x, drawn.bunny.z, { n: 60, colors: CONFETTI, speed: 6, up: 14, size: 0.16, life: 3, g: 7, drag: 1, y: 1 })),
+      bus.on('boss', ({ won }) => { if (won) for (let i = 0; i < 3; i++) balls.burst(drawn.bunny.x, drawn.bunny.z, { n: 30, colors: CONFETTI, speed: 6 + i, up: 13, size: 0.16, life: 2.4, g: 8, drag: 1, y: 1 }) }),
       bus.on('egg', () => {
         const { x, z } = drawn.bunny
         balls.burst(x, z, { n: 50, colors: CONFETTI, speed: 5, up: 12, size: 0.15, life: 2, g: 9, drag: 1, y: 1 })

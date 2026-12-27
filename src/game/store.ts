@@ -1,10 +1,12 @@
 import { create } from 'zustand'
+import type { ChaosId, ChaosLevel } from './chaosData'
 import type { CodeId } from './codes'
 import { MAX_HEALTH, type Stage } from './config'
 
 export type Phase = 'menu' | 'tutorial' | 'playing' | 'paused' | 'gameover' | 'victory'
 export type InputMode = 'keyboard' | 'touch'
-export type Page = 'codes' | 'ranks' | 'awards' | 'secrets' | 'profile'
+export type Page = 'codes' | 'ranks' | 'awards' | 'secrets' | 'profile' | 'settings'
+export type Mode = 'normal' | 'chaos'
 export type Quality = 'high' | 'medium' | 'low'
 
 interface GameStore {
@@ -16,6 +18,7 @@ interface GameStore {
   stage: Stage
   score: number
   best: number
+  chaosBest: number
   combo: number
   wolfHp: number
   time: number
@@ -34,6 +37,18 @@ interface GameStore {
   /** Level-up being celebrated, and whether to carry on playing after it. */
   reward: number | null
   resume: boolean
+  /** Chaos Mode is a separate game: its own events, records and rankings. */
+  mode: Mode
+  chaosLevel: ChaosLevel
+  chaosMenu: boolean
+  chaos: ChaosId[]
+  fakeWin: boolean
+  /** The angry developer's remaining patience, while they are here. */
+  patience: number | null
+  /** Gentler visuals: no spinning, glitching or fast colour changes. */
+  calm: boolean
+  /** How cross the settings page is, 0-6. */
+  anger: number
   /** Stage-up banner; the id retriggers the CSS animation. */
   banner: { id: number; title: string; sub: string } | null
   set: (p: Partial<GameStore>) => void
@@ -52,7 +67,7 @@ export const qualityLocked = forced === 'high' || forced === 'medium' || forced 
 
 export const FRESH_RUN = {
   health: MAX_HEALTH, carrots: 0, growth: 0, stage: 1 as Stage, score: 0, combo: 0,
-  wolfHp: 100, time: 0, banner: null,
+  wolfHp: 100, time: 0, banner: null, chaos: [] as ChaosId[], fakeWin: false, patience: null,
 }
 
 export const useGame = create<GameStore>((set) => ({
@@ -60,6 +75,12 @@ export const useGame = create<GameStore>((set) => ({
   phase: 'menu',
   ...FRESH_RUN,
   best: Number(read('bvw.best') ?? 0) || 0,
+  chaosBest: Number(read('bvw.chaosBest') ?? 0) || 0,
+  mode: 'normal',
+  chaosLevel: (Math.min(3, Math.max(1, Number(read('bvw.chaosLevel')) || 1)) as ChaosLevel),
+  chaosMenu: false,
+  anger: 0,
+  calm: (read('bvw.calm') ?? (matchMedia('(prefers-reduced-motion: reduce)').matches ? '1' : '0')) === '1',
   muted: read('bvw.muted') === '1',
   inputMode: coarse ? 'touch' : 'keyboard',
   quality: qualityLocked ? forced! : coarse ? 'medium' : 'high',

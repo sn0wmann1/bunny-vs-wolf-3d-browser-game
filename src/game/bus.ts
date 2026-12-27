@@ -1,3 +1,4 @@
+import type { ChaosId } from './chaosData'
 import type { CodeId } from './codes'
 
 /** Tiny typed event bus: the simulation emits, audio / particles / UI listen. */
@@ -37,6 +38,21 @@ export interface Events {
   fxEnd: { id: CodeId }
   denied: object
   star: { x: number; z: number }
+  begin: object
+  chaos: { id: ChaosId }
+  chaosEnd: { id: ChaosId; clean: boolean }
+  scramble: object
+  quake: { up: number }
+  poof: { x: number; z: number }
+  burn: { x: number; z: number }
+  traitor: { x: number; z: number }
+  fakeWin: object
+  fooled: { clicked: boolean }
+  boss: { on: boolean; won: boolean }
+  bossTaunt: { wolf: boolean }
+  smash: { x: number; z: number }
+  narrate: { text: string }
+  annoy: { n: number }
   notice: { title: string; sub: string; tone: 'cheat' | 'locked' | 'egg' | 'award' | 'snow' }
 }
 export type FloatKind = 'score' | 'gold' | 'hit' | 'hurt' | 'dodge' | 'heal'

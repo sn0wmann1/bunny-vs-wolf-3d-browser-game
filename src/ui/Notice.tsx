@@ -5,7 +5,7 @@ import { useGame } from '../game/store'
 /** Short announcements, one at a time, on every screen. */
 export function Notice() {
   const [queue, setQueue] = useState<(Events['notice'] & { id: number })[]>([])
-  const reward = useGame((s) => s.reward !== null)
+  const reward = useGame((s) => s.reward !== null || s.fakeWin)
   const banner = useGame((s) => s.banner)
   const playing = useGame((s) => s.phase === 'playing')
   // Growing gets the stage to itself; announcements wait their turn.

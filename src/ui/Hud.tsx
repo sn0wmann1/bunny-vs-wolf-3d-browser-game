@@ -7,6 +7,7 @@ import { overlay } from '../scene/ScreenOverlay'
 import { G } from '../sim/state'
 import { startRun } from '../sim/step'
 import { BunnyIcon, CarrotIcon, HeartIcon, PauseIcon, RestartIcon, SoundIcon, WolfIcon } from './icons'
+import { ChaosMeter } from './Chaos'
 import { FxBar } from './FxBar'
 import { Keycaps } from './Keycaps'
 import { TouchControls } from './TouchControls'
@@ -45,6 +46,8 @@ function Growth() {
 function Threat() {
   const stage = useGame((s) => s.stage)
   const hp = useGame((s) => s.wolfHp)
+  const patience = useGame((s) => s.patience)
+  const chaos = useGame((s) => s.mode === 'chaos')
   const fill = useRef<HTMLDivElement>(null)
   const mood = useRef<HTMLSpanElement>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -54,6 +57,18 @@ function Threat() {
     if (mood.current && mood.current.textContent !== G.mood) mood.current.textContent = G.mood
     box.current?.classList.toggle('hot', G.threat > 0.8)
   })
+  if (patience !== null) {
+    return (
+      <div className="threat boss">
+        <svg className="threat-face" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 3v22l6-5 4 9 4-2-4-8h8z" fill="#fff" stroke="#4a2c1a" strokeWidth={2} strokeLinejoin="round" /><path d="M11 11l3 2M19 11l-2 2" stroke="#a3121f" strokeWidth={2} strokeLinecap="round" /></svg>
+        <div className="threat-body">
+          <div className="threat-top"><b>The Developer</b><span>Angry</span></div>
+          <div className="patience" role="img" aria-label={`Patience left: ${patience} of 6`}>{Array.from({ length: 6 }, (_, i) => <i key={i} className={i < patience ? 'on' : ''} />)}</div>
+          <small>Patience</small>
+        </div>
+      </div>
+    )
+  }
   return (
     <div className="threat" ref={box}>
       <WolfIcon className="threat-face" />
@@ -61,6 +76,7 @@ function Threat() {
         <div className="threat-top"><b>Wolf</b><span ref={mood} /></div>
         <div className="threat-bar" aria-label="Wolf threat"><div ref={fill} /></div>
         {stage >= 3 && <div className="wolf-hp" role="progressbar" aria-label="Wolf health" aria-valuenow={hp}><div style={{ transform: `scaleX(${hp / 100})` }} /></div>}
+        {chaos && <ChaosMeter />}
       </div>
     </div>
   )

@@ -38,6 +38,14 @@ export const MEDALS: Record<string, ReactNode> = {
   speed: medal('#9fd8ff', <path d="M18 4l-8 10h5l-2 8 9-11h-6z" fill="#ffe45c" strokeWidth={1.500} />),
   hunter: medal('#d9c8ff', <><circle cx="14.500" cy="11.500" r="5" fill="#fff" /><path d="M18 15l5 5" strokeWidth={3} /></>),
   cheat: medal('#ffb0c8', <path d="M8 16l5-3 3-7 3 7 5 3-5 1-3 5-3-5z" fill="#fff" strokeWidth={1.500} />),
+  coping: medal('#ffb061', <path d="M16 6v7l5 3M9 14a7 7 0 1 0 14 0 7 7 0 1 0-14 0" fill="none" strokeWidth={2.500} />),
+  seenall: medal('#d9c8ff', <><path d="M7 13c4-6 14-6 18 0-4 6-14 6-18 0z" fill="#fff" strokeWidth={1.500} /><circle cx="16" cy="13" r="3" fill="#7a5cff" strokeWidth={1.500} /></>),
+  gullible: medal('#ffe45c', <path d="M10 12h12v8H10zM9 9h14v3H9zM16 9v11M16 9c-5-5-6 0 0 0 5-5 6 0 0 0" fill="#f0394a" strokeWidth={1.500} />),
+  floor: medal('#ff8a5a', <path d="M8 17c3-3 5 3 8 0s5 3 8 0M16 4c4 4 3 7 0 9-3-2-4-5 0-9z" fill="#ffe45c" strokeWidth={1.500} />),
+  chaoswin: medal('#f0394a', <path d="M9 7l3 4c3-1 5-1 8 0l3-4c1 7-1 13-7 13S8 14 9 7z" fill="#3b3550" strokeWidth={1.500} />),
+  hr: medal('#dfe6f0', <path d="M12 5v14l4-3 2 5 3-1-2-5h5z" fill="#fff" strokeWidth={1.500} />),
+  uninstall: medal('#a4de5a', <path d="M10 8h12v9H10zM13 21h6M16 17v4" fill="#fff" strokeWidth={1.800} />),
+  menace: medal('#ffc93c', <path d="M16 6v9M16 19v.500" strokeWidth={4} />),
   untouchable: medal('#fff3b0', <path d="M16 21C9 16 8 13 8 10.500a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 2.500-1 5.500-8 10.500z" fill="#ff4d5e" strokeWidth={1.500} />),
 }
 export const TABS = {
@@ -46,4 +54,5 @@ export const TABS = {
   awards: MEDALS.first,
   secrets: pic(<><path d="M10 11c0-9 13-8 12 0-.500 4-6 4.500-6 9" fill="none" strokeWidth={7} /><path d="M10 11c0-9 13-8 12 0-.500 4-6 4.500-6 9" fill="none" stroke="#8fdcff" strokeWidth={3} /><circle cx="16" cy="27" r="3" fill="#8fdcff" /></>),
   profile: <BunnyIcon />,
+  settings: pic(<><path d="M13 3h6l1 4 3 2 4-1 3 5-3 3v2l3 3-3 5-4-1-3 2-1 3h-6l-1-3-3-2-4 1-3-5 3-3v-2l-3-3 3-5 4 1 3-2z" fill="#a9b6cf" /><circle cx="16" cy="16.5" r="4.500" fill="#fff" /></>),
 }
