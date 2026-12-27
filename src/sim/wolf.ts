@@ -1,0 +1,248 @@
+import { bus } from '../game/bus'
+import { STAGES, WOLF } from '../game/config'
+import { OBSTACLES, isFree } from '../game/layout'
+import { game } from '../game/store'
+import { damp, turnToward, wrapAngle } from '../lib/math'
+import { addScore, hurtBunny, setWolf } from './combat'
+import { G, dirX, dirZ } from './state'
+import { steer } from './steering'
+
+const heading = { x: 0, z: 1 }
+
+export function updateWolf(dt: number) {
+  const w = G.wolf
+  const b = G.bunny
+  const stage = game().stage
+  const def = STAGES[stage]
+
+  w.t += dt
+  w.hitT += dt
+  w.attackCd = Math.max(0, w.attackCd - dt)
+  w.y = 0
+  w.ghost = false
+
+  const dx = b.x - w.x
+  const dz = b.z - w.z
+  const dist = Math.hypot(dx, dz) || 0.001
+  const toBunny = Math.atan2(dx, dz)
+
+  switch (w.state) {
+    case 'intro':
+      face(toBunny, 4, dt)
+      brake(dt)
+      if (w.t - dt < 0.35 && w.t >= 0.35) bus.emit('howl', {})
+      if (w.t >= w.dur) setWolf('chase', 0)
+      break
+
+    case 'chase': {
+      updateSprint(dt, dist)
+      // Lead the target a little so running in a straight line is not free.
+      const lead = Math.min(0.55, dist * 0.06)
+      const gx = dx + b.vx * lead
+      const gz = dz + b.vz * lead
+      if (tryVault(dt, dx, dz, dist)) break
+      run(gx, gz, def.wolfSpeed * (w.sprint > 0 ? 1.28 : 1), dist, dt)
+      const reach = b.radius + WOLF.radius + WOLF.attackReach
+      const aligned = Math.abs(wrapAngle(toBunny - w.yaw)) < 0.6
+      if (dist < reach && aligned && w.attackCd <= 0 && b.invuln <= 0.15) {
+        w.windupTime = def.wolfWindup
+        setWolf('windup', def.wolfWindup)
+        bus.emit('windup', {})
+      }
+      growlSometimes(dt, dist)
+      break
+    }
+
+    // Facing a Bunny Boss head-on is a bad idea, so circle and wait for a gap.
+    case 'prowl': {
+      const ideal = 6.2
+      const radial = (dist - ideal) * 0.5
+      const nx = dx / dist
+      const nz = dz / dist
+      run(nx * radial - nz * w.side, nz * radial + nx * w.side, def.wolfSpeed * 0.9, dist, dt)
+      growlSometimes(dt, dist)
+      if (w.t >= w.dur) setWolf('chase', 0)
+      break
+    }
+
+    case 'windup':
+      brake(dt)
+      // Tracks early, then commits: that last moment is the player's cue to dodge.
+      if (w.t < w.dur * 0.65) face(toBunny, 9, dt)
+      if (w.t >= w.dur) {
+        w.dirX = dirX(w.yaw)
+        w.dirZ = dirZ(w.yaw)
+        w.minDist = dist
+        w.didHit = false
+        setWolf('lunge', stage === 4 ? WOLF.lungeTime + 0.12 : WOLF.lungeTime)
+        bus.emit('lunge', {})
+      }
+      break
+
+    case 'lunge': {
+      w.speed = def.wolfLunge
+      w.vx = w.dirX * w.speed
+      w.vz = w.dirZ * w.speed
+      w.y = Math.sin((Math.min(1, w.t / w.dur)) * Math.PI) * 0.45
+      w.minDist = Math.min(w.minDist, dist)
+      if (dist < b.radius + WOLF.radius + 0.32 && b.invuln <= 0) {
+        w.didHit = true
+        hurtBunny()
+        if (game().phase !== 'playing') return
+        w.attackCd = 1.6
+        setWolf('gloat', 1.05)
+        break
+      }
+      // Stopped dead mid-leap by scenery: bonk!
+      if (w.t > 0.1 && Math.hypot(w.ax, w.az) < w.speed * 0.35 && dist > b.radius + WOLF.radius + 0.35) {
+        w.kx = -w.dirX * 5
+        w.kz = -w.dirZ * 5
+        w.hitT = 0
+        setWolf('stunned', 1.7)
+        addScore(150, w.x, w.z, 'BONK!', 'hit', 2.4)
+        bus.emit('bonk', { x: w.x, z: w.z })
+        bus.emit('shake', { power: 0.3 })
+        break
+      }
+      if (w.t >= w.dur) {
+        if (w.minDist < b.radius + WOLF.radius + 1.3) addScore(50, b.x, b.z, 'DODGE', 'dodge', 1.8)
+        w.attackCd = 1.1
+        setWolf('recover', WOLF.recover)
+      }
+      break
+    }
+
+    case 'vault':
+      w.yaw = turnToward(w.yaw, Math.atan2(w.dirX, w.dirZ), 14 * dt)
+      w.vx = w.dirX * w.speed
+      w.vz = w.dirZ * w.speed
+      w.y = Math.sin(Math.min(1, w.t / w.dur) * Math.PI) * 2.3
+      if (w.t >= w.dur) {
+        w.y = 0
+        w.speed *= 0.3
+        w.attackCd = Math.max(w.attackCd, 0.5)
+        setWolf('chase', 0)
+        bus.emit('land', w)
+      }
+      break
+
+    case 'recover':
+      brake(dt * 0.7)
+      face(toBunny, 2, dt)
+      if (w.t >= w.dur) next(stage)
+      break
+
+    case 'gloat':
+      brake(dt)
+      face(toBunny, 3, dt)
+      if (w.t - dt < 0.25 && w.t >= 0.25) bus.emit('growl', { power: 0.8 })
+      if (w.t >= w.dur) next(stage)
+      break
+
+    case 'stunned':
+      brake(dt)
+      if (w.t >= w.dur) {
+        if (stage >= 3) { setWolf('retreat', 1.5 + Math.random()); bus.emit('whimper', {}) }
+        else setWolf('chase', 0)
+      }
+      break
+
+    case 'retreat':
+      run(-dx, -dz, def.wolfSpeed * 1.12, 99, dt)
+      if (w.t >= w.dur || dist > 10) next(stage)
+      break
+  }
+
+  w.kx = damp(w.kx, 0, 4.2, dt)
+  w.kz = damp(w.kz, 0, 4.2, dt)
+  w.gait += (Math.hypot(w.vx, w.vz) * dt) / 2.3
+}
+
+const VAULT_TIME = 0.72
+
+/**
+ * Laps around a rock or the pond could go on forever, for either side. After a
+ * couple of seconds of that the wolf loses patience and leaps straight over.
+ */
+function tryVault(dt: number, dx: number, dz: number, dist: number): boolean {
+  const w = G.wolf
+  const o = OBSTACLES.find((q) => {
+    if (q.kind === 'tree' || q.kind === 'pine') return false
+    const along = ((q.x - w.x) * dx + (q.z - w.z) * dz) / dist
+    const across = Math.abs((q.x - w.x) * dz - (q.z - w.z) * dx) / dist
+    return along > 0 && along < dist && across < q.r + 0.2
+  })
+  w.blocked = o ? w.blocked + dt : Math.max(0, w.blocked - dt)
+  if (!o || w.blocked < 1.8) return false
+  const gap = Math.hypot(o.x - w.x, o.z - w.z)
+  if (gap > o.r + 3) return false
+  // Land just past the obstacle, on the line through its middle.
+  const ux = (o.x - w.x) / gap
+  const uz = (o.z - w.z) / gap
+  const reach = gap + o.r + WOLF.radius + 0.35
+  if (!isFree(w.x + ux * reach, w.z + uz * reach, WOLF.radius + 0.05)) return false
+  w.dirX = ux
+  w.dirZ = uz
+  w.speed = reach / VAULT_TIME
+  w.blocked = 0
+  setWolf('vault', VAULT_TIME)
+  bus.emit('lunge', {})
+  return true
+}
+
+function next(stage: number) {
+  const w = G.wolf
+  w.side = Math.random() < 0.5 ? -1 : 1
+  if (stage === 4) setWolf('prowl', 1.1 + Math.random() * 1.3)
+  else setWolf('chase', 0)
+}
+
+function face(yaw: number, rate: number, dt: number) {
+  G.wolf.yaw = turnToward(G.wolf.yaw, yaw, rate * dt)
+}
+
+function brake(dt: number) {
+  const w = G.wolf
+  w.speed = damp(w.speed, 0, 9, dt)
+  w.vx = damp(w.vx, 0, 9, dt)
+  w.vz = damp(w.vz, 0, 9, dt)
+}
+
+/** Runs along its nose and leans into turns rather than strafing. */
+function run(wishX: number, wishZ: number, speed: number, goalDist: number, dt: number) {
+  const w = G.wolf
+  const len = Math.hypot(wishX, wishZ) || 1
+  steer(heading, w.x, w.z, wishX / len, wishZ / len, dirX(w.yaw), dirZ(w.yaw), WOLF.radius, goalDist, w.side)
+  const want = Math.atan2(heading.x, heading.z)
+  face(want, WOLF.turnRate, dt)
+  const align = Math.max(0, Math.cos(wrapAngle(want - w.yaw)))
+  w.speed = damp(w.speed, speed * (0.45 + 0.55 * align), 6, dt)
+  w.vx = dirX(w.yaw) * w.speed
+  w.vz = dirZ(w.yaw) * w.speed
+
+  // If scenery pins us, try going round the other way.
+  if (Math.hypot(w.ax, w.az) < w.speed * 0.3) w.stuck += dt
+  else w.stuck = Math.max(0, w.stuck - dt * 2)
+  if (w.stuck > 0.5) { w.side *= -1; w.stuck = 0 }
+}
+
+/** Short bursts of speed, then catching its breath. */
+function updateSprint(dt: number, dist: number) {
+  const w = G.wolf
+  if (w.sprint > 0) {
+    w.sprint -= dt
+    if (w.sprint <= 0) w.sprintCd = 3.5 + Math.random() * 3
+  } else {
+    w.sprintCd -= dt
+    if (w.sprintCd <= 0 && dist > 4) { w.sprint = 1.3; bus.emit('growl', { power: 1 }) }
+  }
+}
+
+function growlSometimes(dt: number, dist: number) {
+  const w = G.wolf
+  w.growlT -= dt
+  if (w.growlT <= 0) {
+    w.growlT = 3 + Math.random() * 3
+    if (dist < 9) bus.emit('growl', { power: 0.5 })
+  }
+}
