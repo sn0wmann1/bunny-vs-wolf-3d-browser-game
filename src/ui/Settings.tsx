@@ -1,3 +1,5 @@
+import { num, t } from '../game/lang'
+import { LangPicker } from './LangPicker'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { bus } from '../game/bus'
 import { award, findEgg } from '../game/progress'
@@ -72,19 +74,19 @@ function Annoy() {
   }
   const dodge = n >= 4 && n < 8 ? DODGES[(n * 2) % DODGES.length] : [0, 0]
   const scale = n >= 8 && n < 10 ? 0.55 : 1 + Math.min(0.12, n * 0.006)
-  const label = n >= END ? 'RUN' : n >= 15 ? 'PLEASE DO NOT' : n >= 8 && n < 10 ? 'no' : 'DO NOT ANNOY THE GAME'
-  const text = wrong ? 'Wrong one. That was a decoy. It has feelings.' : n ? REPLIES[n - 1] : past >= END ? 'Oh. It is you again.' : 'This setting does nothing. Leave it alone.'
+  const label = n >= END ? t('RUN') : n >= 15 ? t('PLEASE DO NOT') : n >= 8 && n < 10 ? t('no') : t('DO NOT ANNOY THE GAME')
+  const text = t(wrong ? 'Wrong one. That was a decoy. It has feelings.' : n ? REPLIES[n - 1] : past >= END ? 'Oh. It is you again.' : 'This setting does nothing. Leave it alone.')
   return (
     <div className="annoy">
       <p key={`${n}${wrong}`} role="status" className={n >= 8 ? 'loud' : ''}>{text}</p>
       <div className="annoy-pen">
         {un >= 0
-          ? <div className="uninstall" role="progressbar" aria-label="Uninstalling" aria-valuemin={0} aria-valuemax={100} aria-valuenow={un}><div style={{ transform: `scaleX(${un / 100})` }} /><b>Uninstalling… {un}%</b></div>
+          ? <div className="uninstall" role="progressbar" aria-label={t('Uninstalling…')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={un}><div style={{ transform: `scaleX(${un / 100})` }} /><b>{t('Uninstalling…')} {un}%</b></div>
           : n === 12
-            ? [0, 1, 2].map((i) => <button type="button" key={i} className="btn btn-no" onClick={i === real ? press : () => { setWrong(true); setReal(Math.floor(Math.random() * 3)); bus.emit('denied', {}) }}>NO</button>)
+            ? [0, 1, 2].map((i) => <button type="button" key={i} className="btn btn-no" onClick={i === real ? press : () => { setWrong(true); setReal(Math.floor(Math.random() * 3)); bus.emit('denied', {}) }}>{t('NO')}</button>)
             : <button type="button" className="btn btn-no" disabled={n >= END} style={{ '--x': `${dodge[0]}px`, '--y': `${dodge[1] / 3}px`, '--s': scale } as CSSProperties} onClick={press}>{label}</button>}
       </div>
-      {past > 0 && <small>Times annoyed: {past.toLocaleString()}{profile().awards.includes('menace') ? '. Noted. Permanently.' : ''}</small>}
+      {past > 0 && <small>{t('Times annoyed: {n}', { n: num(past) })}{profile().awards.includes('menace') ? t('. Noted. Permanently.') : ''}</small>}
     </div>
   )
 }
@@ -95,10 +97,11 @@ export function SettingsPage() {
   const inRun = useGame((s) => s.phase === 'paused')
   return (
     <>
-      <div className="setting"><SoundButton /><span><b>Sound</b><small>{muted ? 'Off' : 'On'}</small></span></div>
+      <LangPicker />
+      <div className="setting"><SoundButton /><span><b>{t('Sound')}</b><small>{t(muted ? 'Off' : 'On')}</small></span></div>
       <CalmSwitch on={calm} />
-      <h3>Other</h3>
-      {inRun ? <p className="empty">There is one more setting, but it asks not to be touched during a run.</p> : <Annoy />}
+      <h3>{t('Other')}</h3>
+      {inRun ? <p className="empty">{t('There is one more setting, but it asks not to be touched during a run.')}</p> : <Annoy />}
     </>
   )
 }

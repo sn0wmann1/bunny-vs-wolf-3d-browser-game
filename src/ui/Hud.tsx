@@ -1,3 +1,4 @@
+import { num, t } from '../game/lang'
 import { useRef } from 'react'
 import { GROWTH_MAX, MAX_HEALTH, STAGES, type Stage } from '../game/config'
 import { bus } from '../game/bus'
@@ -16,7 +17,7 @@ import { useRaf } from './useRaf'
 export function SoundButton() {
   const muted = useGame((s) => s.muted)
   return (
-    <button type="button" className="round" aria-label={muted ? 'Turn sound on' : 'Turn sound off'} aria-pressed={!muted}
+    <button type="button" className="round" aria-label={t(muted ? 'Turn sound on' : 'Turn sound off')} aria-pressed={!muted}
       onClick={(e) => { game().set({ muted: !muted }); e.currentTarget.blur() }}>
       <SoundIcon on={!muted} />
     </button>
@@ -30,10 +31,10 @@ function Growth() {
   return (
     <div className="growth">
       <div className="growth-top">
-        <b key={stage}>{STAGES[stage].name}</b>
-        <span>{next ? `${next.need - growth} to grow` : 'Max size'}</span>
+        <b key={stage}>{t(STAGES[stage].name)}</b>
+        <span>{next ? t('{n} to grow', { n: next.need - growth }) : t('Max size')}</span>
       </div>
-      <div className="growth-bar" role="progressbar" aria-label="Bunny growth" aria-valuemin={0} aria-valuemax={GROWTH_MAX} aria-valuenow={growth}>
+      <div className="growth-bar" role="progressbar" aria-label={t('Bunny growth')} aria-valuemin={0} aria-valuemax={GROWTH_MAX} aria-valuenow={growth}>
         <div className="growth-fill" style={{ transform: `scaleX(${growth / GROWTH_MAX})` }} />
         {([2, 3, 4] as Stage[]).map((s) => (
           <i key={s} className={stage >= s ? 'on' : ''} style={{ left: `${(STAGES[s].need / GROWTH_MAX) * 100}%` }}>{s}</i>
@@ -54,7 +55,8 @@ function Threat() {
   useRaf(() => {
     if (!fill.current) return
     fill.current.style.transform = `scaleX(${G.threat})`
-    if (mood.current && mood.current.textContent !== G.mood) mood.current.textContent = G.mood
+    const now = t(G.mood)
+    if (mood.current && mood.current.textContent !== now) mood.current.textContent = now
     box.current?.classList.toggle('hot', G.threat > 0.8)
   })
   if (patience !== null) {
@@ -62,9 +64,9 @@ function Threat() {
       <div className="threat boss">
         <svg className="threat-face" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 3v22l6-5 4 9 4-2-4-8h8z" fill="#fff" stroke="#4a2c1a" strokeWidth={2} strokeLinejoin="round" /><path d="M11 11l3 2M19 11l-2 2" stroke="#a3121f" strokeWidth={2} strokeLinecap="round" /></svg>
         <div className="threat-body">
-          <div className="threat-top"><b>The Developer</b><span>Angry</span></div>
-          <div className="patience" role="img" aria-label={`Patience left: ${patience} of 6`}>{Array.from({ length: 6 }, (_, i) => <i key={i} className={i < patience ? 'on' : ''} />)}</div>
-          <small>Patience</small>
+          <div className="threat-top"><b>{t('The Developer')}</b><span>{t('Angry')}</span></div>
+          <div className="patience" role="img" aria-label={t('Patience left: {n} of 6', { n: patience })}>{Array.from({ length: 6 }, (_, i) => <i key={i} className={i < patience ? 'on' : ''} />)}</div>
+          <small>{t('Patience')}</small>
         </div>
       </div>
     )
@@ -73,9 +75,9 @@ function Threat() {
     <div className="threat" ref={box}>
       <WolfIcon className="threat-face" />
       <div className="threat-body">
-        <div className="threat-top"><b>Wolf</b><span ref={mood} /></div>
-        <div className="threat-bar" aria-label="Wolf threat"><div ref={fill} /></div>
-        {stage >= 3 && <div className="wolf-hp" role="progressbar" aria-label="Wolf health" aria-valuenow={hp}><div style={{ transform: `scaleX(${hp / 100})` }} /></div>}
+        <div className="threat-top"><b>{t('Wolf')}</b><span ref={mood} /></div>
+        <div className="threat-bar" aria-label={t('Wolf threat')}><div ref={fill} /></div>
+        {stage >= 3 && <div className="wolf-hp" role="progressbar" aria-label={t('Wolf health')} aria-valuenow={hp}><div style={{ transform: `scaleX(${hp / 100})` }} /></div>}
         {chaos && <ChaosMeter />}
       </div>
     </div>
@@ -101,13 +103,13 @@ export function Hud() {
         <div className="card me">
           <BunnyIcon className="me-face" />
           <div className="me-body">
-            <div className={`hearts ${health === 1 ? 'last' : ''}`} role="img" aria-label={`Health: ${health} of ${MAX_HEALTH}`}>
+            <div className={`hearts ${health === 1 ? 'last' : ''}`} role="img" aria-label={t('Health: {n} of {m}', { n: health, m: MAX_HEALTH })}>
               {Array.from({ length: MAX_HEALTH }, (_, i) => <HeartIcon key={`${i}${i < health}`} full={i < health} />)}
             </div>
             <Growth />
           </div>
         </div>
-        <div className="card carrots" key={carrots} aria-label={`Carrots: ${carrots}`}>
+        <div className="card carrots" key={carrots} aria-label={`${t('Carrots')}: ${carrots}`}>
           <CarrotIcon /><b>{carrots}</b>
         </div>
       </div>
@@ -116,11 +118,11 @@ export function Hud() {
 
       <div className="hud-right">
         <div className="btns">
-          <button type="button" className="round" aria-label="Restart" onClick={(e) => { e.currentTarget.blur(); bus.emit('ui', {}); startRun() }}><RestartIcon /></button>
+          <button type="button" className="round" aria-label={t('Restart')} onClick={(e) => { e.currentTarget.blur(); bus.emit('ui', {}); startRun() }}><RestartIcon /></button>
           <SoundButton />
-          <button type="button" className="round round-main" aria-label="Pause" onClick={(e) => { e.currentTarget.blur(); togglePause() }}><PauseIcon /></button>
+          <button type="button" className="round round-main" aria-label={t('Pause')} onClick={(e) => { e.currentTarget.blur(); togglePause() }}><PauseIcon /></button>
         </div>
-        <div className="score"><b>{score.toLocaleString()}</b>{combo > 1 && <span key={combo}>x{combo} combo</span>}</div>
+        <div className="score"><b>{num(score)}</b>{combo > 1 && <span key={combo}>{t('x{n} combo', { n: combo })}</span>}</div>
         <FxBar />
       </div>
 

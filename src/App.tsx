@@ -1,10 +1,11 @@
-import { useEffect } from 'react'
+import { Fragment, useEffect } from 'react'
 import { installAudio } from './audio/engine'
 import { installCodes } from './game/cheats'
 import { installInput } from './game/input'
 import { installNarrator } from './game/narrator'
 import { installProgress } from './game/progress'
 import { installSecret } from './game/secret'
+import { useGame } from './game/store'
 import { GameCanvas } from './scene/GameCanvas'
 import { FakeWin, Glitch, Narrator } from './ui/Chaos'
 import { Hud } from './ui/Hud'
@@ -21,15 +22,19 @@ export function App() {
     const offAudio = installAudio()
     return () => { offCodes(); offInput(); offProgress(); offSecret(); offNarrator(); offAudio() }
   }, [])
+  // A new language redraws every word, so the interface starts afresh.
+  const lang = useGame((s) => s.lang)
   return (
     <main className="app">
       <GameCanvas />
+      <Fragment key={lang}>
       <Hud />
       <Glitch />
       <FakeWin />
       <Narrator />
       <Screens />
       <Notice />
+      </Fragment>
     </main>
   )
 }

@@ -1,3 +1,4 @@
+import { t } from '../game/lang'
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react'
 import { STAGES } from '../game/config'
 import { input } from '../game/input'
@@ -93,10 +94,10 @@ export function TouchControls() {
   return (
     <div className="touch">
       <Joystick />
-      <TouchButton c="dash" className="tbtn-dash" label="Dash" locked={noDash} cool={() => G.bunny.cdDash / 1.5}>
+      <TouchButton c="dash" className="tbtn-dash" label={t('Dash')} locked={noDash} cool={() => G.bunny.cdDash / 1.5}>
         {noDash ? <LockIcon /> : <DashIcon />}
       </TouchButton>
-      <TouchButton c="action" className={`tbtn-action act-${def.action}`} label={def.action} cool={() => G.bunny.cdAction / def.actionCooldown}>
+      <TouchButton c="action" className={`tbtn-action act-${def.action}`} label={t(def.action)} cool={() => G.bunny.cdAction / def.actionCooldown}>
         <Icon />
       </TouchButton>
     </div>

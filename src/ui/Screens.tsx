@@ -1,3 +1,5 @@
+import { num, t } from '../game/lang'
+import { Rich } from './Rich'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRuns } from '../game/runs'
@@ -27,17 +29,17 @@ function Install() {
   if (!way) return null
   return (
     <>
-      <Btn kind="btn-soft btn-install" onClick={() => { if (way === 'prompt') void promptInstall(); else setHelp(true) }}><InstallIcon />Install</Btn>
+      <Btn kind="btn-soft btn-install" onClick={() => { if (way === 'prompt') void promptInstall(); else setHelp(true) }}><InstallIcon />{t('Install')}</Btn>
       {help && createPortal(
         <div className="screen shade install-help">
-          <div className="panel" role="dialog" aria-label="Add to Home Screen">
-            <h2>Add to Home Screen</h2>
+          <div className="panel" role="dialog" aria-label={t('Add to Home Screen')}>
+            <h2>{t('Add to Home Screen')}</h2>
             <ol>
-              <li>Tap <b>Share</b> <ShareIcon /> in your browser. It may be inside the <b>•••</b> menu.</li>
-              <li>Scroll down and choose <b>Add to Home Screen</b>.</li>
-              <li>Open <b>Bunny vs Wolf</b> from its new icon.</li>
+              <li><ShareIcon /> <Rich text="Tap *Share* in your browser. It may be inside the *•••* menu." /></li>
+              <li><Rich text="Scroll down and choose *Add to Home Screen*." /></li>
+              <li><Rich text="Open *Bunny vs Wolf* from its new icon." /></li>
             </ol>
-            <Btn kind="btn-big" focus onClick={() => setHelp(false)}>Got it</Btn>
+            <Btn kind="btn-big" focus onClick={() => setHelp(false)}>{t('Got it')}</Btn>
           </div>
         </div>,
         document.querySelector('.app')!,
@@ -69,18 +71,18 @@ function Start() {
         <span className="t-wolf" aria-hidden="true">{'WOLF'.split('').map((c, i) => <i key={i} style={{ animationDelay: `${0.4 + i * 0.06}s` }}>{c}</i>)}</span>
       </h1>
       <div className="start-foot">
-        <p>Eat carrots. Get huge. Flatten the wolf.</p>
+        <p>{t('Eat carrots. Get huge. Flatten the wolf.')}</p>
         <div className="row">
-          <Btn kind="btn-big" onClick={() => go('normal')} focus>{ready ? <><PlayIcon />Play</> : 'Setting the table…'}</Btn>
-          <Btn kind="btn-soft btn-chaos" onClick={() => go('chaos')}>Chaos Mode</Btn>
-          <button type="button" className="round help" aria-label="How to play" onClick={click(() => game().set({ phase: 'tutorial' }))}>?</button>
+          <Btn kind="btn-big" onClick={() => go('normal')} focus>{ready ? <><PlayIcon />{t('Play')}</> : t('Setting the table…')}</Btn>
+          <Btn kind="btn-soft btn-chaos" onClick={() => go('chaos')}>{t('Chaos Mode')}</Btn>
+          <button type="button" className="round help" aria-label={t('How to play')} onClick={click(() => game().set({ phase: 'tutorial' }))}>?</button>
           <Install />
           <SoundButton />
         </div>
-        <nav className="tiles" aria-label="Bunny handbook">
-          {PAGES.filter((p) => p.id !== 'settings').map((p) => <button type="button" key={p.id} aria-label={p.title} onClick={() => openPage(p.id)}>{TABS[p.id]}<span>{p.id === 'profile' ? `Level ${lvl}` : p.label}</span></button>)}
+        <nav className="tiles" aria-label={t('Bunny handbook')}>
+          {PAGES.filter((p) => p.id !== 'settings').map((p) => <button type="button" key={p.id} aria-label={t(p.title)} onClick={() => openPage(p.id)}>{TABS[p.id]}<span>{p.id === 'profile' ? t('Level {n}', { n: lvl }) : t(p.label)}</span></button>)}
         </nav>
-        {(best > 0 || seenIntro()) && <p className="best">{seenIntro() && <button type="button" onClick={() => openPage('profile')}>Hi, {nick}!</button>}{best > 0 && <span>Best score {best.toLocaleString()}</span>}</p>}
+        {(best > 0 || seenIntro()) && <p className="best">{seenIntro() && <button type="button" onClick={() => openPage('profile')}>{t('Hi, {name}!', { name: nick })}</button>}{best > 0 && <span>{t('Best score')} {num(best)}</span>}</p>}
       </div>
     </div>
   )
@@ -90,19 +92,18 @@ function Tutorial() {
   const mode = useGame((s) => s.inputMode)
   const [i, setI] = useState(0)
   const touch = mode === 'touch'
-  const K = ({ children }: { children: string }) => <kbd>{children}</kbd>
   const cards = [
     {
       art: <><BunnyIcon /><WolfIcon className="flip" /></>, title: 'Run!',
-      text: touch ? <>Drag anywhere on the left to move. Tap <b>Hop</b> to leap over a bite.</> : <>Move with <K>W</K><K>A</K><K>S</K><K>D</K> or the arrow keys. Press <K>Space</K> to hop over a bite.</>,
+      text: touch ? 'Drag anywhere on the left to move. Tap *Hop* to leap over a bite.' : 'Move with [W][A][S][D] or the arrow keys. Press [Space] to hop over a bite.',
     },
     {
       art: <><CarrotIcon /><CarrotIcon /><CarrotIcon /></>, title: 'Eat to grow',
-      text: <>Carrots make you bigger. At {STAGES[2].need} you unlock <b>Dash</b>, at {STAGES[3].need} <b>Kick</b>, and at {STAGES[4].need} the <b>Ground Slam</b>. Golden carrots count double and heal a heart.</>,
+      text: 'Carrots make you bigger. At {a} you unlock *Dash*, at {b} *Kick*, and at {c} the *Ground Slam*. Golden carrots count double and heal a heart.',
     },
     {
       art: <><WolfIcon /><span className="bang">!</span></>, title: 'Bait the wolf',
-      text: <>A red arrow shows where it will pounce. Step aside, or trick it into a tree. Once you are the <b>{STAGES[4].name}</b>, slam it flat.</>,
+      text: 'A red arrow shows where it will pounce. Step aside, or trick it into a tree. Once you are the *Bunny Boss*, slam it flat.',
     },
   ]
   const last = i === cards.length - 1
@@ -110,14 +111,14 @@ function Tutorial() {
   const c = cards[i]
   return (
     <div className="screen shade">
-      <div className="panel tut" role="dialog" aria-label="How to play">
+      <div className="panel tut" role="dialog" aria-label={t('How to play')}>
         <div className="tut-art" key={i}>{c.art}</div>
-        <h2>{c.title}</h2>
-        <p key={mode}>{c.text}</p>
+        <h2>{t(c.title)}</h2>
+        <p key={mode}><Rich text={c.text} vars={{ a: STAGES[2].need, b: STAGES[3].need, c: STAGES[4].need }} /></p>
         <div className="dots" aria-hidden="true">{cards.map((_, k) => <i key={k} className={k === i ? 'on' : ''} />)}</div>
         <div className="row">
-          <Btn kind="btn-soft" onClick={i ? () => setI(i - 1) : () => game().set({ phase: 'menu' })}>Back</Btn>
-          <Btn key={i} kind="btn-big" focus onClick={last ? done : () => setI(i + 1)}>{last ? 'Start running' : 'Next'}</Btn>
+          <Btn kind="btn-soft" onClick={i ? () => setI(i - 1) : () => game().set({ phase: 'menu' })}>{t('Back')}</Btn>
+          <Btn key={i} kind="btn-big" focus onClick={last ? done : () => setI(i + 1)}>{t(last ? 'Start running' : 'Next')}</Btn>
         </div>
       </div>
     </div>
@@ -127,18 +128,18 @@ function Tutorial() {
 function Paused() {
   return (
     <div className="screen shade">
-      <div className="panel" role="dialog" aria-label="Paused">
-        <h2>Paused</h2>
-        <p>The wolf is waiting politely.</p>
+      <div className="panel" role="dialog" aria-label={t('Paused')}>
+        <h2>{t('Paused')}</h2>
+        <p>{t('The wolf is waiting politely.')}</p>
         <div className="col">
-          <Btn kind="btn-big" focus onClick={togglePauseQuiet}><PlayIcon />Resume</Btn>
+          <Btn kind="btn-big" focus onClick={togglePauseQuiet}><PlayIcon />{t('Resume')}</Btn>
           <div className="row">
-            <Btn kind="btn-soft" onClick={() => openPage('codes')}>Cheat codes</Btn>
-            <Btn kind="btn-soft" onClick={() => openPage('ranks')}>Leaderboard</Btn>
+            <Btn kind="btn-soft" onClick={() => openPage('codes')}>{t('Cheat codes')}</Btn>
+            <Btn kind="btn-soft" onClick={() => openPage('ranks')}>{t('Leaderboard')}</Btn>
           </div>
           <div className="row">
-            <Btn kind="btn-soft" onClick={startRun}><RestartIcon />Restart</Btn>
-            <Btn kind="btn-soft" onClick={goToMenu}><HomeIcon />Menu</Btn>
+            <Btn kind="btn-soft" onClick={startRun}><RestartIcon />{t('Restart')}</Btn>
+            <Btn kind="btn-soft" onClick={goToMenu}><HomeIcon />{t('Menu')}</Btn>
             <SoundButton />
           </div>
         </div>
@@ -156,13 +157,13 @@ function Stats() {
   const next = nextUnlock()
   return (
     <>
-      <div className="final"><b>{s.score.toLocaleString()}</b><span>{s.assisted ? 'Assisted run: not ranked, no XP' : record ? 'New best score!' : `Best ${best.toLocaleString()}`}</span></div>
+      <div className="final"><b>{num(s.score)}</b><span>{s.assisted ? t('Assisted run: not ranked, no XP') : record ? t('New best score!') : `${t('Best')} ${num(best)}`}</span></div>
       <dl>
-        <div><dt>Carrots</dt><dd>{s.carrots}</dd></div>
-        <div><dt>Time</dt><dd>{Math.floor(s.time / 60)}:{String(s.time % 60).padStart(2, '0')}</dd></div>
-        <div><dt>Size</dt><dd>{STAGES[s.stage].name.replace(' Bunny', '').replace('Bunny ', '')}</dd></div>
+        <div><dt>{t('Carrots')}</dt><dd>{s.carrots}</dd></div>
+        <div><dt>{t('Time')}</dt><dd>{Math.floor(s.time / 60)}:{String(s.time % 60).padStart(2, '0')}</dd></div>
+        <div><dt>{t('Size')}</dt><dd>{t(STAGES[s.stage].name.replace(' Bunny', '').replace('Bunny ', ''))}</dd></div>
       </dl>
-      {!s.assisted && <div className="earned"><XpBar /><small>+{runXp()} XP this run{next ? `. Next code: ${next.id}` : ''}{sent === 'sent' ? '. On the global board!' : ''}</small></div>}
+      {!s.assisted && <div className="earned"><XpBar /><small>{t('+{n} XP this run', { n: runXp() })}{next && `. ${t('Next code: {code}', { code: next.id })}`}{sent === 'sent' && `. ${t('On the global board!')}`}</small></div>}
     </>
   )
 }
@@ -180,13 +181,13 @@ function Ending({ win }: { win: boolean }) {
       : 'Hit the wolf while it catches its breath.'
   return (
     <div className={`screen ending ${win ? 'win' : 'lose'}`}>
-      <div className="panel" role="dialog" aria-label={win ? 'Victory' : 'Game over'}>
-        <h2>{win ? (angel ? 'Snow angel!' : 'Bunny wins!') : chaos ? 'Chaos wins!' : 'Caught!'}</h2>
-        <p>{win ? (angel ? 'The wolf makes a rather lovely one.' : chaos ? 'A real one this time. We checked.' : 'The wolf has reconsidered its diet.') : chaos ? 'Technically, none of that was your fault.' : tip}</p>
+      <div className="panel" role="dialog" aria-label={t(win ? 'Victory' : 'Game over')}>
+        <h2>{t(win ? (angel ? 'Snow angel!' : 'Bunny wins!') : chaos ? 'Chaos wins!' : 'Caught!')}</h2>
+        <p>{t(win ? (angel ? 'The wolf makes a rather lovely one.' : chaos ? 'A real one this time. We checked.' : 'The wolf has reconsidered its diet.') : chaos ? 'Technically, none of that was your fault.' : tip)}</p>
         <Stats />
         <div className="col">
-          <Btn kind="btn-big" focus onClick={startRun}><RestartIcon />{win ? 'Play again' : 'Try again'}</Btn>
-          <Btn kind="btn-soft" onClick={goToMenu}><HomeIcon />Menu</Btn>
+          <Btn kind="btn-big" focus onClick={startRun}><RestartIcon />{t(win ? 'Play again' : 'Try again')}</Btn>
+          <Btn kind="btn-soft" onClick={goToMenu}><HomeIcon />{t('Menu')}</Btn>
         </div>
       </div>
     </div>

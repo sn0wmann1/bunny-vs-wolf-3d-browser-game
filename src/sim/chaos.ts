@@ -1,3 +1,4 @@
+import { t } from '../game/lang'
 import { bus } from '../game/bus'
 import { DIFFICULTY, EVENTS, eventOf, type ChaosDef, type ChaosId } from '../game/chaosData'
 import { CARROTS_MAX, WOLF } from '../game/config'
@@ -51,7 +52,7 @@ export function resetChaos() {
 }
 
 const setLive = (id: ChaosId, on: boolean) => game().set({ chaos: on ? [...game().chaos.filter((x) => x !== id), id] : game().chaos.filter((x) => x !== id) })
-const shout = (title: string, sub: string) => game().set({ banner: { id: G.time + Math.random(), title, sub } })
+const shout = (title: string, sub: string) => game().set({ banner: { id: G.time + Math.random(), title: t(title), sub: t(sub) } })
 
 /** Starts an event. Exported so the settings page and tests can cause trouble directly. */
 export function unleash(id: ChaosId) {
@@ -239,7 +240,7 @@ function clones(dt: number) {
       b.kz = (dz / d) * 9
       G.comboTimer = 0
       game().set({ combo: 0 })
-      bus.emit('float', { x: c.x, y: 2, z: c.z, text: 'BOO!', kind: 'hurt' })
+      bus.emit('float', { x: c.x, y: 2, z: c.z, text: t('BOO!'), kind: 'hurt' })
       bus.emit('shake', { power: 0.3 })
     }
     return false
@@ -266,7 +267,7 @@ export function betrayed(x: number, z: number): boolean {
   b.kz = ((b.z - z) / d) * 10
   G.comboTimer = 0
   game().set({ combo: 0, score: Math.max(0, game().score - 100) })
-  bus.emit('float', { x, y: 1.6, z, text: 'CHOMP! -100', kind: 'hurt' })
+  bus.emit('float', { x, y: 1.6, z, text: t('CHOMP! -100'), kind: 'hurt' })
   bus.emit('traitor', { x, z })
   bus.emit('shake', { power: 0.35 })
   return true

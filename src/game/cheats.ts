@@ -1,3 +1,4 @@
+import { t } from './lang'
 import { bus } from './bus'
 import { CODES, codeOf, type Code, type CodeId } from './codes'
 import { STAGES, stageFor, type Stage } from './config'
@@ -21,7 +22,7 @@ export function activate(id: string): boolean {
   if (!c) return false
   if (!unlocked(c)) {
     bus.emit('denied', {})
-    say('Locked', `That page opens at level ${c.level}.`, 'locked')
+    say(t('Locked'), t('That page opens at level {n}.', { n: c.level }), 'locked')
     return false
   }
   if (c.kind === 'toggle') return toggle(c)
@@ -30,18 +31,18 @@ export function activate(id: string): boolean {
     const armed = game().armed.includes(c.id)
     game().set({ armed: armed ? game().armed.filter((x) => x !== c.id) : [...game().armed, c.id] })
     bus.emit('ui', {})
-    say(c.id, armed ? 'Taken off the next run.' : 'Ready. It starts with your next run.')
+    say(c.id, t(armed ? 'Taken off the next run.' : 'Ready. It starts with your next run.'))
     return true
   }
   const wait = G.cool[c.id] ?? 0
   if (wait > 0 || isOn(c.id)) {
     bus.emit('denied', {})
-    say(c.id, isOn(c.id) ? 'Already running!' : `Recharging: ${Math.ceil(wait)}s`, 'locked')
+    say(c.id, isOn(c.id) ? t('Already running!') : t('Recharging: {n}s', { n: Math.ceil(wait) }), 'locked')
     return false
   }
   if (c.id === 'BIGBUNNY' && game().stage === 4) {
     bus.emit('denied', {})
-    say(c.id, 'You are as big as bunnies get.', 'locked')
+    say(c.id, t('You are as big as bunnies get.'), 'locked')
     return false
   }
   begin(c)
@@ -56,7 +57,7 @@ function toggle(c: Code) {
     if (game().snowland !== on) { game().set({ snowland: on }); bus.emit('snowland', { on }) }
   } else setFx(c.id, on)
   if (on) start(c)
-  else { bus.emit('ui', {}); say(c.id, 'Switched off.') }
+  else { bus.emit('ui', {}); say(c.id, t('Switched off.')) }
   return true
 }
 
@@ -82,7 +83,7 @@ function start(c: Code) {
   if (inRun()) game().set({ assisted: true })
   if (!profile().used.includes(c.id)) useProfile.setState((p) => ({ used: [...p.used, c.id] }))
   bus.emit('cheat', { id: c.id, x: G.bunny.x, z: G.bunny.z })
-  say(c.id, c.kind === 'timed' ? `${c.desc} ${c.dur}s` : c.desc)
+  say(c.id, c.kind === 'timed' ? `${t(c.desc)} ${t('{n}s', { n: c.dur })}` : t(c.desc))
   if (profile().used.length >= 5) award('cheat')
 }
 

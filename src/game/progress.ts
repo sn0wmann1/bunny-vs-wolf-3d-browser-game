@@ -1,3 +1,4 @@
+import { t } from './lang'
 import { bus } from './bus'
 import { CODES, MAX_LEVEL } from './codes'
 import { MAX_HEALTH } from './config'
@@ -115,7 +116,7 @@ export function findEgg(id: string) {
   if (!EGGS[id] || profile().eggs.includes(id)) return false
   useProfile.setState((p) => ({ eggs: [...p.eggs, id] }))
   bus.emit('egg', { id })
-  bus.emit('notice', { title: EGGS[id].name, sub: `Secret found! +${XP.egg} XP`, tone: 'egg' })
+  bus.emit('notice', { title: t(EGGS[id].name), sub: t('Secret found! +{n} XP', { n: XP.egg }), tone: 'egg' })
   gain(XP.egg, 'Secret')
   if (profile().eggs.length >= 5) award('hunter')
   return true
@@ -123,7 +124,7 @@ export function findEgg(id: string) {
 export function award(id: string) {
   if (!AWARDS[id] || profile().awards.includes(id)) return
   useProfile.setState((p) => ({ awards: [...p.awards, id] }))
-  bus.emit('notice', { title: AWARDS[id].name, sub: `Achievement unlocked! +${XP.award} XP`, tone: 'award' })
+  bus.emit('notice', { title: t(AWARDS[id].name), sub: t('Achievement unlocked! +{n} XP', { n: XP.award }), tone: 'award' })
   gain(XP.award, 'Achievement')
 }
 
@@ -134,7 +135,7 @@ function checkChallenges() {
   for (const c of todaysChallenges()) {
     if (profile().daily.done.includes(c.id) || !c.done(run)) continue
     useProfile.setState((p) => ({ daily: { date: today, done: [...p.daily.done, c.id] } }))
-    bus.emit('notice', { title: 'Challenge done', sub: `${c.text}. +${XP.challenge} XP`, tone: 'award' })
+    bus.emit('notice', { title: t('Challenge done'), sub: t(`${t(c.text)}. +${XP.challenge} XP`), tone: 'award' })
     gain(XP.challenge, 'Challenge')
   }
 }
@@ -147,7 +148,7 @@ export function installProgress(): () => void {
     useProfile.subscribe((p, was) => {
       if (p.xp === was.xp && p.eggs === was.eggs && p.awards === was.awards) return
       const had = ownedSkins(was)
-      for (const s of ownedSkins(p)) if (!had.includes(s)) bus.emit('notice', { title: s.name, sub: `New ${s.who} skin! Wear it from your profile`, tone: 'award' })
+      for (const s of ownedSkins(p)) if (!had.includes(s)) bus.emit('notice', { title: t(s.name), sub: t(s.who === 'bunny' ? 'New bunny skin! Wear it from your profile' : 'New wolf skin! Wear it from your profile'), tone: 'award' })
     }),
     bus.on('reset', () => {
       run = fresh()

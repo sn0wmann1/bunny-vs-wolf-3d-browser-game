@@ -1,3 +1,4 @@
+import { t } from './lang'
 import { G } from '../sim/state'
 import { bus } from './bus'
 import { LINES, type LineKind } from './chaosData'
@@ -17,7 +18,7 @@ function say(kind: LineKind, big = false, chance = 1) {
   const now = performance.now()
   if (game().mode !== 'chaos' || (!big && (now < quietUntil || Math.random() > chance))) return
   quietUntil = now + (big ? 4200 : 5200)
-  bus.emit('narrate', { text: draw(kind) })
+  bus.emit('narrate', { text: t(draw(kind)) })
 }
 
 /** The game's own voice. Only speaks in Chaos Mode, and never kindly. */

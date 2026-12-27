@@ -1,3 +1,4 @@
+import { t } from './lang'
 import { bus } from './bus'
 import { game } from './store'
 
@@ -13,7 +14,7 @@ export function toggleSnowland() {
   game().set({ snowland: on })
   if (!on) game().set({ fx: game().fx.filter((x) => x !== 'SNOWLAND') })
   bus.emit('snowland', { on })
-  bus.emit('notice', on ? { title: 'SNOWLAND', sub: 'You found a secret map!', tone: 'snow' } : { title: 'Spring again', sub: 'The meadow has thawed.', tone: 'snow' })
+  bus.emit('notice', on ? { title: 'SNOWLAND', sub: t('You found a secret map!'), tone: 'snow' } : { title: t('Spring again'), sub: t('The meadow has thawed.'), tone: 'snow' })
 }
 
 /** Listens for the code on any screen: arrow keys then B A, or swipes then two taps. */

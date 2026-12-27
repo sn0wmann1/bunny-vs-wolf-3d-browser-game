@@ -1,3 +1,4 @@
+import { day, num, t } from '../game/lang'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { bus } from '../game/bus'
 import { CODES, MAX_LEVEL } from '../game/codes'
@@ -24,7 +25,7 @@ export const PAGES: { id: Page; label: string; title: string }[] = [
   { id: 'settings', label: 'Settings', title: 'Settings' },
 ]
 export const openPage = (page: Page | null) => { bus.emit('ui', {}); game().set({ page }) }
-const clock = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 export function XpBar() {
   const xp = useProfile((p) => p.xp)
@@ -33,8 +34,8 @@ export function XpBar() {
   const into = xp - xpAt(l)
   return (
     <div className="xp">
-      <b>Level {l}</b><span>{max ? 'Every code unlocked!' : `${xpStep(l) - into} XP to level ${l + 1}`}</span>
-      <div className="xp-bar" role="progressbar" aria-label="Level progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={max ? 100 : Math.round((into / xpStep(l)) * 100)}>
+      <b>{t('Level {n}', { n: l })}</b><span>{max ? t('Every code unlocked!') : t('{n} XP to level {m}', { n: xpStep(l) - into, m: l + 1 })}</span>
+      <div className="xp-bar" role="progressbar" aria-label={t('Level progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={max ? 100 : Math.round((into / xpStep(l)) * 100)}>
         <div style={{ transform: `scaleX(${max ? 1 : into / xpStep(l)})` }} />
       </div>
     </div>
@@ -42,8 +43,8 @@ export function XpBar() {
 }
 
 const Seg = <T extends string>({ label, value, options, onPick }: { label: string; value: T; options: [T, string][]; onPick: (v: T) => void }) => (
-  <div className="seg" role="group" aria-label={label}>
-    {options.map(([v, name]) => <button type="button" key={v} aria-pressed={v === value} onClick={() => { bus.emit('ui', {}); onPick(v) }}>{name}</button>)}
+  <div className="seg" role="group" aria-label={t(label)}>
+    {options.map(([v, name]) => <button type="button" key={v} aria-pressed={v === value} onClick={() => { bus.emit('ui', {}); onPick(v) }}>{t(name)}</button>)}
   </div>
 )
 
@@ -73,19 +74,19 @@ function Ranks() {
         <Seg label="Period" value={span} options={[['all', 'All time'], ['day', 'Today']]} onPick={setSpan} />
         {online && <Seg label="Where" value={where} options={[['world', 'Global'], ['here', 'This device']]} onPick={setWhere} />}
       </div>
-      <div className="book-lead"><p>{note} Runs that used codes are never ranked.</p></div>
-      {where === 'world' && world === 'loading' ? <p className="empty" role="status">Asking around…</p>
-        : where === 'world' && world === 'failed' ? <p className="empty" role="status">Cannot reach the scoreboard right now. Your runs are safe on this device.</p>
-          : list.length === 0 ? <p className="empty">No runs {daily ? 'today' : 'yet'}. Go and make some history!</p> : (
+      <div className="book-lead"><p>{t(note)} {t('Runs that used codes are never ranked.')}</p></div>
+      {where === 'world' && world === 'loading' ? <p className="empty" role="status">{t('Asking around…')}</p>
+        : where === 'world' && world === 'failed' ? <p className="empty" role="status">{t('Cannot reach the scoreboard right now. Your runs are safe on this device.')}</p>
+          : list.length === 0 ? <p className="empty">{t(daily ? 'No runs today. Go and make some history!' : 'No runs yet. Go and make some history!')}</p> : (
             <ol className="ranks" key={`${mode}${span}${where}`}>
               {list.map((r, i) => (
                 <li key={r.id} className={`${r.place < 4 ? `top top${r.place}` : ''} ${r.you ? 'mine' : ''}`} style={{ animationDelay: `${Math.min(i, 12) * 0.035}s` }}>
                   <span className="rank">{r.place}</span>
                   <div>
-                    <b>{r.name}</b>{where === 'here' && i === 0 && !daily && <em>Personal best</em>}{r.you && <em className="new">{where === 'here' ? 'Latest run' : 'You'}</em>}
-                    <small>{mode === 'chaos' && `${DIFFICULTY[r.level].name} · `}{STAGES[r.stage as Stage]?.name} · {r.carrots} carrots · {clock(r.time)}{r.won ? ' · Wolf flattened' : ''} · {new Date(r.at).toLocaleDateString()}</small>
+                    <b><bdi>{r.name}</bdi></b>{where === 'here' && i === 0 && !daily && <em>{t('Personal best')}</em>}{r.you && <em className="new">{t(where === 'here' ? 'Latest run' : 'You')}</em>}
+                    <small>{mode === 'chaos' && `${t(DIFFICULTY[r.level].name)} · `}{t(STAGES[r.stage as Stage]?.name ?? '')} · {t('{n} carrots', { n: r.carrots })} · {clock(r.time)}{r.won ? ` · ${t('Wolf flattened')}` : ''} · {day(r.at)}</small>
                   </div>
-                  <strong>{r.score.toLocaleString()}</strong>
+                  <strong>{num(r.score)}</strong>
                 </li>
               ))}
             </ol>
@@ -102,7 +103,7 @@ function Awards() {
         const hat = HATS.find((h) => h.award === id)
         return (
           <li key={id} className={got.includes(id) ? 'got' : ''}>
-            <div>{MEDALS[id]}</div><b>{a.name}</b><small>{a.text}</small>{hat && <small className="gift">Reward: {hat.name}</small>}
+            <div>{MEDALS[id]}</div><b>{t(a.name)}</b><small>{t(a.text)}</small>{hat && <small className="gift">{t('Reward')}: {t(hat.name)}</small>}
           </li>
         )
       })}
@@ -110,9 +111,9 @@ function Awards() {
   )
   return (
     <>
-      <div className="book-lead"><p><b>{got.length} of {Object.keys(AWARDS).length}</b> earned. Each one is worth 100 XP.</p></div>
+      <div className="book-lead"><p><b>{t('{n} of {m}', { n: got.length, m: Object.keys(AWARDS).length })}</b> {t('earned. Each one is worth 100 XP.')}</p></div>
       {shelf(false)}
-      <h3>Chaos Mode</h3>
+      <h3>{t('Chaos Mode')}</h3>
       {shelf(true)}
     </>
   )
@@ -135,23 +136,24 @@ export function Face({ s }: { s: Skin }) {
     </svg>
   )
 }
-const howTo = (s: Skin) => (!s.need ? '' : 'level' in s.need ? `Level ${s.need.level}` : 'award' in s.need ? AWARDS[s.need.award].name : 'A secret')
+const howTo = (s: Skin) => (!s.need ? '' : 'level' in s.need ? t('Level {n}', { n: s.need.level }) : t('award' in s.need ? AWARDS[s.need.award].name : 'A secret'))
 
 function Skins({ who }: { who: Skin['who'] }) {
   const p = useProfile()
   const mine = ownedSkins(p)
   const all = SKINS.filter((s) => s.who === who)
   const worn = who === 'bunny' ? p.skin : p.wolfSkin
+  const title = t(who === 'bunny' ? 'Bunny skins' : 'Wolf skins')
   const wear = (id: string) => { bus.emit('ui', {}); useProfile.setState(who === 'bunny' ? { skin: id } : { wolfSkin: id }) }
   return (
     <>
-      <h3>{who === 'bunny' ? 'Bunny' : 'Wolf'} skins <small>{all.filter((s) => mine.includes(s)).length} of {all.length}</small></h3>
-      <div className="skins" role="group" aria-label={`${who === 'bunny' ? 'Bunny' : 'Wolf'} skins`}>
+      <h3>{title} <small>{t('{n} of {m}', { n: all.filter((s) => mine.includes(s)).length, m: all.length })}</small></h3>
+      <div className="skins" role="group" aria-label={title}>
         {all.map((s) => {
           const got = mine.includes(s)
           return (
             <button type="button" key={s.id} disabled={!got} aria-pressed={worn === s.id} onClick={() => wear(s.id)}>
-              <Face s={s} /><b>{s.name}</b>{!got && <small>🔒 {howTo(s)}</small>}
+              <Face s={s} /><b>{t(s.name)}</b>{!got && <small>🔒 {howTo(s)}</small>}
             </button>
           )
         })}
@@ -167,12 +169,12 @@ function Wardrobe() {
     <>
       <Skins who="bunny" />
       <Skins who="wolf" />
-      <h3>Hats</h3>
-      <div className="hats" role="group" aria-label="Hats">
-        <button type="button" aria-pressed={!hat} onClick={() => wear(null)}>Just ears</button>
+      <h3>{t('Hats')}</h3>
+      <div className="hats" role="group" aria-label={t('Hats')}>
+        <button type="button" aria-pressed={!hat} onClick={() => wear(null)}>{t('Just ears')}</button>
         {HATS.map((h) => awards.includes(h.award)
-          ? <button type="button" key={h.id} aria-pressed={hat === h.id} onClick={() => wear(h.id)}>{h.name}</button>
-          : <button type="button" key={h.id} disabled title={`Earn “${AWARDS[h.award].name}”`}>🔒 {AWARDS[h.award].name}</button>)}
+          ? <button type="button" key={h.id} aria-pressed={hat === h.id} onClick={() => wear(h.id)}>{t(h.name)}</button>
+          : <button type="button" key={h.id} disabled >🔒 {t(AWARDS[h.award].name)}</button>)}
       </div>
     </>
   )
@@ -182,11 +184,11 @@ function Secrets() {
   const got = useProfile((p) => p.eggs)
   return (
     <>
-      <div className="book-lead"><p><b>{got.length} of {Object.keys(EGGS).length}</b> found. Poke things. Wander. Do what nobody would.</p></div>
+      <div className="book-lead"><p><b>{t('{n} of {m}', { n: got.length, m: Object.keys(EGGS).length })}</b> {t('found. Poke things. Wander. Do what nobody would.')}</p></div>
       <ul className="eggs">
         {Object.entries(EGGS).map(([id, e]) => got.includes(id)
-          ? <li key={id} className="got"><b>{e.name}</b><small>{e.text}</small></li>
-          : <li key={id}><b>? ? ?</b><small>Still out there</small></li>)}
+          ? <li key={id} className="got"><b>{t(e.name)}</b><small>{t(e.text)}</small></li>
+          : <li key={id}><b>? ? ?</b><small>{t('Still out there')}</small></li>)}
       </ul>
     </>
   )
@@ -198,25 +200,25 @@ function ProfilePage() {
   const [nick, setNick] = useState(p.nick)
   const commit = () => { const n = cleanNick(nick).trim() || p.nick; setNick(n); useProfile.setState({ nick: n }) }
   const stats: [string, string | number][] = [
-    ['High score', p.best.toLocaleString()], ['Total XP', p.xp.toLocaleString()], ['Carrots', p.carrots.toLocaleString()], ['Wolf defeats', p.wins],
-    ['Longest run', clock(p.bestTime)], ['Biggest size', STAGES[p.bestStage as Stage]?.name.replace(' Bunny', '').replace('Bunny ', '') ?? '-'],
+    ['High score', num(p.best)], ['Total XP', num(p.xp)], ['Carrots', num(p.carrots)], ['Wolf defeats', p.wins],
+    ['Longest run', clock(p.bestTime)], ['Biggest size', t(STAGES[p.bestStage as Stage]?.name.replace(' Bunny', '').replace('Bunny ', '') ?? '-')],
     ['Awards', `${p.awards.length}/${Object.keys(AWARDS).length}`], ['Secrets', `${p.eggs.length}/${Object.keys(EGGS).length}`], ['Codes', `${lvl}/${CODES.length}`],
   ]
   return (
     <>
       <div className="who">
         <BunnyIcon />
-        <label>Nickname
+        <label>{t('Nickname')}
           <input value={nick} maxLength={14} autoComplete="off" spellCheck={false} onChange={(e) => setNick(cleanNick(e.target.value))} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
         </label>
       </div>
       <XpBar />
-      <dl className="stats">{stats.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-      {p.chaosRuns > 0 && <dl className="stats"><div><dt>Chaos best</dt><dd>{p.chaosBest.toLocaleString()}</dd></div><div><dt>Chaos runs</dt><dd>{p.chaosRuns}</dd></div><div><dt>Chaos wins</dt><dd>{p.chaosWins}</dd></div></dl>}
+      <dl className="stats">{stats.map(([k, v]) => <div key={k}><dt>{t(k)}</dt><dd>{v}</dd></div>)}</dl>
+      {p.chaosRuns > 0 && <dl className="stats"><div><dt>{t('Chaos best')}</dt><dd>{num(p.chaosBest)}</dd></div><div><dt>{t('Chaos runs')}</dt><dd>{p.chaosRuns}</dd></div><div><dt>{t('Chaos wins')}</dt><dd>{p.chaosWins}</dd></div></dl>}
       <Wardrobe />
-      <h3>Today's challenges</h3>
-      <ul className="tasks">{todaysChallenges().map((c) => <li key={c.id} className={p.daily.done.includes(c.id) ? 'got' : ''}>{c.text}<b>{p.daily.done.includes(c.id) ? 'Done' : '+60 XP'}</b></li>)}</ul>
-      <p className="empty">Saved in this browser. Clearing site data erases it.{online ? ' Ranked runs are also sent, with your nickname, to the global leaderboard.' : ''}</p>
+      <h3>{t("Today's challenges")}</h3>
+      <ul className="tasks">{todaysChallenges().map((c) => <li key={c.id} className={p.daily.done.includes(c.id) ? 'got' : ''}>{t(c.text)}<b>{p.daily.done.includes(c.id) ? t('Done') : '+60 XP'}</b></li>)}</ul>
+      <p className="empty">{t('Saved in this browser. Clearing site data erases it.')}{online && ` ${t('Ranked runs are also sent, with your nickname, to the global leaderboard.')}`}</p>
     </>
   )
 }
@@ -235,14 +237,14 @@ export function Handbook({ page }: { page: Page }) {
     return () => removeEventListener('keydown', onKey, true)
   }, [])
   const anger = useGame((s) => s.anger)
-  const title = PAGES.find((x) => x.id === page)!.title
+  const title = t(PAGES.find((x) => x.id === page)!.title)
   return (
     <div className="screen shade">
       <div className={`book anger-${anger}`} role="dialog" aria-label={title}>
-        <nav aria-label="Chapters">
-          {PAGES.map((x) => <button type="button" key={x.id} aria-current={x.id === page ? 'page' : undefined} onClick={() => openPage(x.id)}>{TABS[x.id]}<span>{x.label}</span></button>)}
+        <nav aria-label={t('Chapters')}>
+          {PAGES.map((x) => <button type="button" key={x.id} aria-current={x.id === page ? 'page' : undefined} onClick={() => openPage(x.id)}>{TABS[x.id]}<span>{t(x.label)}</span></button>)}
         </nav>
-        <header><h2>{title}</h2><button type="button" className="round" aria-label="Close" onClick={() => openPage(null)}><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 8l16 16M24 8L8 24" stroke="currentColor" strokeWidth="5" strokeLinecap="round" /></svg></button></header>
+        <header><h2>{title}</h2><button type="button" className="round" aria-label={t('Close')} onClick={() => openPage(null)}><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 8l16 16M24 8L8 24" stroke="currentColor" strokeWidth="5" strokeLinecap="round" /></svg></button></header>
         <div className="book-body" ref={body} key={page} tabIndex={-1}><View /></div>
       </div>
     </div>

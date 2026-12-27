@@ -1,3 +1,4 @@
+import { t } from '../game/lang'
 import { bus } from '../game/bus'
 import type { CodeId } from '../game/codes'
 import { BUNNY, CAM_YAW, MAX_HEALTH, STAGES } from '../game/config'
@@ -134,7 +135,7 @@ export function updateBunny(dt: number) {
       mend = 3
       if (game().health < MAX_HEALTH) {
         game().set({ health: game().health + 1 })
-        bus.emit('float', { x: b.x, y: b.scale * 2 + 1, z: b.z, text: '+1 heart', kind: 'heal' })
+        bus.emit('float', { x: b.x, y: b.scale * 2 + 1, z: b.z, text: t('+1 heart'), kind: 'heal' })
       }
     }
   } else mend = 3

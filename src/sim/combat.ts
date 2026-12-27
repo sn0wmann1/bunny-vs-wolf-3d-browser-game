@@ -1,3 +1,4 @@
+import { t } from '../game/lang'
 import { bus, type FloatKind } from '../game/bus'
 import { BUNNY, MAX_HEALTH, STAGES, WOLF, scaleFor, stageFor } from '../game/config'
 import { isFree } from '../game/layout'
@@ -9,7 +10,7 @@ export function addScore(points: number, x: number, z: number, label = '', kind:
   const s = game()
   points = Math.round(points * chaosMult())
   s.set({ score: s.score + points })
-  bus.emit('float', { x, y, z, text: `${label ? label + ' ' : ''}+${points}`, kind })
+  bus.emit('float', { x, y, z, text: `${label ? t(label) + ' ' : ''}+${points}`, kind })
 }
 
 export function setWolf(state: typeof G.wolf.state, dur: number) {
@@ -37,7 +38,7 @@ export function hurtBunny(fromX = G.wolf.x, fromZ = G.wolf.z) {
   G.hitStop = 0.07
   bus.emit('hurt', { x: b.x, z: b.z })
   bus.emit('shake', { power: 0.55 })
-  bus.emit('float', { x: b.x, y: b.scale * 2, z: b.z, text: 'OUCH!', kind: 'hurt' })
+  bus.emit('float', { x: b.x, y: b.scale * 2, z: b.z, text: t('OUCH!'), kind: 'hurt' })
   if (health <= 0) endRun('gameover')
 }
 
@@ -75,7 +76,7 @@ export function collect(x: number, z: number, gold: boolean, traitor = false) {
   s.set({ carrots: s.carrots + 1, combo, health: heals ? Math.min(MAX_HEALTH, s.health + 1) : s.health })
   b.munchT = 0
   addScore((gold ? 300 : 100) * combo, x, z, combo > 1 ? `x${combo}` : '', gold ? 'gold' : 'score', 1.2)
-  if (heals && wasHurt) bus.emit('float', { x, y: 2.3, z, text: '+1 heart', kind: 'heal' })
+  if (heals && wasHurt) bus.emit('float', { x, y: 2.3, z, text: t('+1 heart'), kind: 'heal' })
   growTo(growth)
   bus.emit('collect', { x, z, gold, combo })
 }
@@ -92,7 +93,7 @@ export function growTo(growth: number) {
   b.growT = 0
   b.invuln = Math.max(b.invuln, 1.5)
   b.cdAction = b.cdDash = 0
-  game().set({ banner: { id: G.time, title: def.name, sub: def.unlock } })
+  game().set({ banner: { id: G.time, title: t(def.name), sub: t(def.unlock) } })
   bus.emit('stage', { x: b.x, z: b.z, stage })
   bus.emit('shake', { power: 0.35 + stage * 0.08 })
   // The growth burst shoves the wolf back, buying a moment to enjoy it.

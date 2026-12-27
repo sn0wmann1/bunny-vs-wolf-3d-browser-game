@@ -1,3 +1,4 @@
+import { t } from '../game/lang'
 import { useEffect, useRef, useState } from 'react'
 import { STAGES } from '../game/config'
 import { input, type Control } from '../game/input'
@@ -35,7 +36,7 @@ export function Keycaps() {
   const def = STAGES[stage]
   const noDash = useGame((s) => s.stage < 2 && !s.fx.includes('SUPERDASH'))
   return (
-    <div className="keys" aria-label="Keyboard controls">
+    <div className="keys" aria-label={t('Keyboard controls')}>
       <div className="keys-move">
         <Key c="up" label="W" sub="↑" />
         <Key c="left" label="A" sub="←" />
@@ -45,9 +46,9 @@ export function Keycaps() {
       <div className="keys-act">
         <div className="keys-row">
           <Key c="pause" label="Esc" wide="esc" />
-          <Key c="dash" label="Shift" sub="Dash" wide="shift" locked={noDash} cool={() => G.bunny.cdDash / 1.5} />
+          <Key c="dash" label="Shift" sub={t('Dash')} wide="shift" locked={noDash} cool={() => G.bunny.cdDash / 1.5} />
         </div>
-        <Key c="action" label="Space" sub={def.action} wide="space" cool={() => G.bunny.cdAction / def.actionCooldown} />
+        <Key c="action" label="Space" sub={t(def.action)} wide="space" cool={() => G.bunny.cdAction / def.actionCooldown} />
       </div>
     </div>
   )

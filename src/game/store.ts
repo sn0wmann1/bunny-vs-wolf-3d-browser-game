@@ -3,6 +3,7 @@ import type { ChaosId, ChaosLevel } from './chaosData'
 import type { CodeId } from './codes'
 import { MAX_HEALTH, type Stage } from './config'
 
+export type Lang = 'en' | 'ckb' | 'bad'
 export type Phase = 'menu' | 'tutorial' | 'playing' | 'paused' | 'gameover' | 'victory'
 export type InputMode = 'keyboard' | 'touch'
 export type Page = 'codes' | 'ranks' | 'awards' | 'secrets' | 'profile' | 'settings'
@@ -43,6 +44,7 @@ interface GameStore {
   chaosMenu: boolean
   /** The introduction is open, on the way to this mode. */
   intro: Mode | null
+  lang: Lang
   chaos: ChaosId[]
   fakeWin: boolean
   /** The angry developer's remaining patience, while they are here. */
@@ -61,6 +63,13 @@ export function read(key: string): string | null {
 }
 export function save(key: string, value: string) {
   try { localStorage.setItem(key, value) } catch { /* storage may be blocked */ }
+}
+
+/** Saved choice first, then what the browser asks for. */
+function firstLang(): Lang {
+  const saved = read('bvw.lang')
+  if (saved === 'en' || saved === 'ckb' || saved === 'bad') return saved
+  return /^(ckb|ku-(arab|iq|ir))/i.test(navigator.language) ? 'ckb' : 'en'
 }
 
 const coarse = matchMedia('(pointer: coarse)').matches
@@ -82,6 +91,7 @@ export const useGame = create<GameStore>((set) => ({
   chaosLevel: (Math.min(3, Math.max(1, Number(read('bvw.chaosLevel')) || 1)) as ChaosLevel),
   chaosMenu: false,
   intro: null,
+  lang: firstLang(),
   anger: 0,
   calm: (read('bvw.calm') ?? (matchMedia('(prefers-reduced-motion: reduce)').matches ? '1' : '0')) === '1',
   muted: read('bvw.muted') === '1',

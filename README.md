@@ -32,6 +32,9 @@ Use a code by typing its name, tapping its card, or with the on-screen letters.
 - Codes live in `src/game/codes.ts`, their rules in `cheats.ts`, XP values and limits in `progress.ts`.
 - Skins and hats are looks only. Skins are data in `src/game/skins.ts`; outfits beyond paint are in
   `src/scene/skins.ts`. A few are free; levels, achievements and secrets unlock the rest.
+- English, Kurdish Sorani and Kurdish Badini. Wrap new text in `t()` from `src/game/lang.ts` and add both
+  dialects to `src/game/ku.ts`; anything missing falls back to English. Pick a language in the introduction
+  or the settings.
 - The first Play opens a short introduction (`src/ui/Intro.tsx`): story, nickname and fur, then the
   controls. It shows once per browser (`bvw.intro`).
 

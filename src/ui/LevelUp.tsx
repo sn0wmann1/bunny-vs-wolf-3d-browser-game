@@ -1,3 +1,4 @@
+import { t } from '../game/lang'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { CODES } from '../game/codes'
 import { acceptReward } from '../game/progress'
@@ -14,15 +15,15 @@ export function LevelUp({ level }: { level: number }) {
   return (
     <div className="screen levelup" key={level} style={{ '--glow': c.color } as CSSProperties}>
       <div className="rays" aria-hidden="true" />
-      <div className="lv-box" role="dialog" aria-label={`Level ${level}. New cheat code: ${c.id}`}>
-        <h2>Level {level}!</h2>
+      <div className="lv-box" role="dialog" aria-label={`${t('Level {n}!', { n: level })} ${t('New cheat code')}: ${c.id}`}>
+        <h2>{t('Level {n}!', { n: level })}</h2>
         <div className="lv-card">
-          <span>New cheat code</span>
+          <span>{t('New cheat code')}</span>
           <div className="lv-art">{EMBLEMS[c.icon]}</div>
           <b>{c.id}</b>
-          <p>{c.desc}</p>
+          <p>{t(c.desc)}</p>
         </div>
-        <button type="button" className="btn btn-big" key={String(ready)} disabled={!ready} autoFocus={ready} onClick={acceptReward}>{resume ? 'Back to the chase' : 'Lovely'}</button>
+        <button type="button" className="btn btn-big" key={String(ready)} disabled={!ready} autoFocus={ready} onClick={acceptReward}>{t(resume ? 'Back to the chase' : 'Lovely')}</button>
       </div>
     </div>
   )
