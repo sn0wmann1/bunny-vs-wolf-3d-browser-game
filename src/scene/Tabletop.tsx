@@ -8,7 +8,7 @@ import { woodTexture } from '../lib/textures'
 function props() {
   const b = new GeoBuilder()
   // Mug of cocoa
-  const mug: [number, number, number] = [-25, 0, -10]
+  const mug: [number, number, number] = [-28, 0, -12]
   b.add(cyl(5, 4.6, 9.5, 40), '#3aa6b9', { p: [mug[0], 4.9, mug[2]], ao: 0.35, top: '#58c4d4' })
   b.add(torus(4.75, 0.34, Math.PI * 2, 40), '#7ad8e4', { p: [mug[0], 9.6, mug[2]], r: [Math.PI / 2, 0, 0] })
   b.add(cyl(4.6, 4.6, 0.3, 36), '#5a2f1c', { p: [mug[0], 9.56, mug[2]] })
@@ -25,11 +25,11 @@ function props() {
   book(2.95, 15.5, 11, 0.45, '#f0a93b')
   book(5.6, 13.5, 10, 0.1, '#4c6fb5')
   // Pencil
-  b.add(cyl(0.85, 0.85, 20, 6), '#ffc93c', { p: [23, 0.8, 2], r: [Math.PI / 2, 0, 0.5] })
-  b.add(cyl(0.9, 0.9, 1.6, 16), '#c9ced6', { p: [23, 0.8, -8.8], r: [Math.PI / 2, 0, 0] })
-  b.add(cyl(0.9, 0.9, 1.6, 16), '#ff8d9b', { p: [23, 0.8, -10.3], r: [Math.PI / 2, 0, 0] })
-  b.add(cyl(0.02, 0.85, 3, 6), '#f3d6a8', { p: [23, 0.8, 13.5], r: [Math.PI / 2, 0, 0] })
-  b.add(cyl(0.02, 0.25, 0.9, 6), '#3a3333', { p: [23, 0.8, 14.6], r: [Math.PI / 2, 0, 0] })
+  b.add(cyl(0.85, 0.85, 20, 6), '#ffc93c', { p: [26, 0.8, 2], r: [Math.PI / 2, 0, 0.5] })
+  b.add(cyl(0.9, 0.9, 1.6, 16), '#c9ced6', { p: [26, 0.8, -8.8], r: [Math.PI / 2, 0, 0] })
+  b.add(cyl(0.9, 0.9, 1.6, 16), '#ff8d9b', { p: [26, 0.8, -10.3], r: [Math.PI / 2, 0, 0] })
+  b.add(cyl(0.02, 0.85, 3, 6), '#f3d6a8', { p: [26, 0.8, 13.5], r: [Math.PI / 2, 0, 0] })
+  b.add(cyl(0.02, 0.25, 0.9, 6), '#3a3333', { p: [26, 0.8, 14.6], r: [Math.PI / 2, 0, 0] })
   // Marbles, coins and crumbs
   b.add(sph(1.3, 26, 18), '#58c98b', { p: [14, 1.3, 19], top: '#c9ffe0' })
   b.add(sph(1.0, 24, 16), '#a46be0', { p: [17, 1.0, 17], top: '#f0dcff' })

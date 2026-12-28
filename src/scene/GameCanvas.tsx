@@ -15,6 +15,7 @@ import { Island } from './Island'
 import { Lights } from './Lights'
 import { Particles } from './Particles'
 import { PostFX } from './PostFX'
+import { PowerFX } from './PowerFX'
 import { QualityGovernor } from './QualityGovernor'
 import { ScreenOverlay } from './ScreenOverlay'
 import { Secrets } from './Secrets'
@@ -60,6 +61,7 @@ export function GameCanvas() {
           <Props />
         </Physics>
         <Carrots />
+        <PowerFX />
         <Particles />
         <CameraRig />
         <ScreenOverlay />

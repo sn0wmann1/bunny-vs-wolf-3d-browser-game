@@ -3,6 +3,18 @@
 export const CAM_YAW = Math.PI / 4
 export const ARENA_RADIUS = 11.9
 export const ISLAND_RADIUS = 14
+/** Normal Mode: each wave brings one more wolf and a bigger island. `hp` is per wolf; `pace` is how much quicker they run and think. */
+export const WAVES = [
+  { wolves: 1, arena: ARENA_RADIUS, hp: 100, pace: 1 },
+  { wolves: 2, arena: 14.4, hp: 100, pace: 1.12 },
+  { wolves: 3, arena: 16.7, hp: 110, pace: 1.22 },
+]
+/** Most wolves at once. */
+export const PACK = 3
+/** Seconds between waves. */
+export const BREATHER = 4
+/** Extra carrots on the field for every wave after the first. */
+export const CARROTS_PER_WAVE = 2
 export const TABLE_Y = -8.6
 export const MAX_HEALTH = 4
 export const CARROTS_ON_FIELD = 5

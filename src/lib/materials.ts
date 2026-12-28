@@ -5,6 +5,8 @@ export const wind = {
   uTime: { value: 0 },
   uPushA: { value: new THREE.Vector3() },
   uPushB: { value: new THREE.Vector3() },
+  /** How far the island reaches, where 1 is its first size. */
+  uReach: { value: 1 },
 }
 
 /** The secret winter map: `uSnow` is how far the snow front has spread, in metres. */
@@ -90,7 +92,7 @@ export function grassMaterial() {
     Object.assign(s.uniforms, wind, { uSnow: snow.uSnow })
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
-        uniform float uTime; uniform vec3 uPushA; uniform vec3 uPushB; varying float vCover; ${SNOW_GLSL}
+        uniform float uTime; uniform vec3 uPushA; uniform vec3 uPushB; uniform float uReach; attribute float aReach; varying float vCover; ${SNOW_GLSL}
         vec2 shove(vec2 p, vec3 c) {
           vec2 d = p - c.xy; float l = length(d) + 0.001;
           return d / l * smoothstep(c.z, c.z * 0.25, l);
@@ -98,7 +100,8 @@ export function grassMaterial() {
       // Lit like the ground underneath, so tufts blend instead of speckling.
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
       .replace('#include <project_vertex>', `
-        vec4 mvPosition = instanceMatrix * vec4(transformed, 1.0);
+        // Tufts beyond the edge wait at no size until the island gets there.
+        vec4 mvPosition = instanceMatrix * vec4(transformed * smoothstep(aReach + 0.03, aReach + 0.06, uReach), 1.0);
         vec2 root = instanceMatrix[3].xz;
         // Under snow only the tips poke out, pale with frost.
         vCover = snowAt(root);

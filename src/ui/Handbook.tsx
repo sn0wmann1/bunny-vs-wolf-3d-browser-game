@@ -1,16 +1,13 @@
-import { day, num, t } from '../game/lang'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { num, t } from '../game/lang'
+import { useEffect, useRef, useState } from 'react'
 import { bus } from '../game/bus'
 import { CODES, MAX_LEVEL } from '../game/codes'
 import { STAGES, type Stage } from '../game/config'
 import { cleanNick, levelFor, useProfile, xpAt, XP_STEP, ownedSkins } from '../game/profile'
 import { AWARDS, EGGS, todaysChallenges } from '../game/progress'
-import { ranking, useRuns, type Season } from '../game/runs'
-import { fetchBoard, online, type Row } from '../game/global'
 import { HATS, type HatId } from '../game/hats'
 import { SKINS, type Skin } from '../game/skins'
-import { DIFFICULTY } from '../game/chaosData'
-import { game, useGame, type Mode, type Page } from '../game/store'
+import { game, useGame, type Page } from '../game/store'
 import { SettingsPage } from './Settings'
 import { CodesPage } from './CodesPage'
 import { BunnyIcon } from './icons'
@@ -18,7 +15,6 @@ import { MEDALS, TABS } from './emblems'
 
 export const PAGES: { id: Page; label: string; title: string }[] = [
   { id: 'codes', label: 'Codes', title: 'Cheat codes' },
-  { id: 'ranks', label: 'Ranks', title: 'Leaderboard' },
   { id: 'awards', label: 'Awards', title: 'Achievements' },
   { id: 'secrets', label: 'Secrets', title: 'Secrets' },
   { id: 'profile', label: 'Profile', title: 'Your bunny' },
@@ -39,62 +35,6 @@ export function XpBar() {
         <div style={{ transform: `scaleX(${max ? 1 : into / XP_STEP})` }} />
       </div>
     </div>
-  )
-}
-
-const Seg = <T extends string>({ label, value, options, onPick }: { label: string; value: T; options: [T, string][]; onPick: (v: T) => void }) => (
-  <div className="seg" role="group" aria-label={t(label)}>
-    {options.map(([v, name]) => <button type="button" key={v} aria-pressed={v === value} onClick={() => { bus.emit('ui', {}); onPick(v) }}>{t(name)}</button>)}
-  </div>
-)
-
-function Ranks() {
-  const { runs, season1, last } = useRuns()
-  const [season, setSeason] = useState<Season>(2)
-  const [mode, setMode] = useState<Mode>(() => game().mode)
-  const [span, setSpan] = useState<'all' | 'day'>('all')
-  const [where, setWhere] = useState<'world' | 'here'>('world')
-  const [world, setWorld] = useState<Row[] | 'loading' | 'failed'>('loading')
-  // Season 1 is over: only its all-time tables are worth showing.
-  const daily = season === 2 && span === 'day'
-  const remote = online && season === 1 && where === 'world'
-  useEffect(() => {
-    if (!remote) return
-    let live = true
-    setWorld('loading')
-    fetchBoard(mode, daily).then((r) => { if (live) setWorld(r) }, () => { if (live) setWorld('failed') })
-    return () => { live = false }
-  }, [mode, daily, remote])
-  const mine = useMemo(() => ranking(season === 1 ? season1 : runs, daily, mode, season).map((r, i): Row => ({ ...r, place: i + 1, you: r.id === last })), [runs, season1, season, daily, mode, last])
-  const list = !remote ? mine : Array.isArray(world) ? world : []
-  const note = season === 2 ? 'Season 2 scores stay on this device for now. The global board returns once every run can be properly checked.'
-    : 'Season 1 has ended. Its scores are kept here to look at.'
-  return (
-    <>
-      <div className="filters">
-        <Seg label="Season" value={String(season)} options={[['2', 'Season 2'], ['1', 'Season 1']]} onPick={(v) => setSeason(v === '1' ? 1 : 2)} />
-        <Seg label="Mode" value={mode} options={[['normal', 'Normal'], ['chaos', 'Chaos']]} onPick={setMode} />
-        {season === 2 && <Seg label="Period" value={span} options={[['all', 'All time'], ['day', 'Today']]} onPick={setSpan} />}
-        {online && season === 1 && <Seg label="Where" value={where} options={[['world', 'Global'], ['here', 'This device']]} onPick={setWhere} />}
-      </div>
-      <div className="book-lead"><p>{t(note)} {t('Runs that used codes are never ranked.')}</p></div>
-      {remote && world === 'loading' ? <p className="empty" role="status">{t('Asking around…')}</p>
-        : remote && world === 'failed' ? <p className="empty" role="status">{t('Cannot reach the scoreboard right now. Your runs are safe on this device.')}</p>
-          : list.length === 0 ? <p className="empty">{t(season === 1 ? 'No Season 1 runs here.' : daily ? 'No runs today. Go and make some history!' : 'No runs yet. Go and make some history!')}</p> : (
-            <ol className="ranks" key={`${season}${mode}${span}${where}`}>
-              {list.map((r, i) => (
-                <li key={r.id} className={`${r.place < 4 ? `top top${r.place}` : ''} ${r.you ? 'mine' : ''}`} style={{ animationDelay: `${Math.min(i, 12) * 0.035}s` }}>
-                  <span className="rank">{r.place}</span>
-                  <div>
-                    <b><bdi>{r.name}</bdi></b>{!remote && i === 0 && !daily && <em>{t('Personal best')}</em>}{r.you && <em className="new">{t(!remote ? 'Latest run' : 'You')}</em>}
-                    <small>{mode === 'chaos' && `${t(DIFFICULTY[r.level].name)} · `}{t(STAGES[r.stage as Stage]?.name ?? '')} · {t('{n} carrots', { n: r.carrots })} · {clock(r.time)}{r.won ? ` · ${t('Wolf flattened')}` : ''} · {day(r.at)}</small>
-                  </div>
-                  <strong>{num(r.score)}</strong>
-                </li>
-              ))}
-            </ol>
-          )}
-    </>
   )
 }
 
@@ -203,7 +143,7 @@ function ProfilePage() {
   const [nick, setNick] = useState(p.nick)
   const commit = () => { const n = cleanNick(nick).trim() || p.nick; setNick(n); useProfile.setState({ nick: n }) }
   const stats: [string, string | number][] = [
-    ['High score', num(p.best2)], ['Total XP', num(p.xp)], ['Carrots', num(p.carrots)], ['Wolf defeats', p.wins],
+    ['Total XP', num(p.xp)], ['Carrots', num(p.carrots)], ['Wolf defeats', p.wins],
     ['Longest run', clock(p.bestTime)], ['Biggest size', t(STAGES[p.bestStage as Stage]?.name.replace(' Bunny', '').replace('Bunny ', '') ?? '-')],
     ['Awards', `${p.awards.length}/${Object.keys(AWARDS).length}`], ['Secrets', `${p.eggs.length}/${Object.keys(EGGS).length}`], ['Codes', `${lvl}/${CODES.length}`],
   ]
@@ -217,8 +157,7 @@ function ProfilePage() {
       </div>
       <XpBar />
       <dl className="stats">{stats.map(([k, v]) => <div key={k}><dt>{t(k)}</dt><dd>{v}</dd></div>)}</dl>
-      {p.chaosRuns > 0 && <dl className="stats"><div><dt>{t('Chaos best')}</dt><dd>{num(p.chaosBest2)}</dd></div><div><dt>{t('Chaos runs')}</dt><dd>{p.chaosRuns}</dd></div><div><dt>{t('Chaos wins')}</dt><dd>{p.chaosWins}</dd></div></dl>}
-      {(p.best > 0 || p.chaosBest > 0) && <p className="empty">{t('Season 1 bests')}: {[p.best > 0 && `${t('Normal')} ${num(p.best)}`, p.chaosBest > 0 && `${t('Chaos')} ${num(p.chaosBest)}`].filter(Boolean).join(' · ')}</p>}
+      {p.chaosRuns > 0 && <dl className="stats"><div><dt>{t('Chaos runs')}</dt><dd>{p.chaosRuns}</dd></div><div><dt>{t('Chaos wins')}</dt><dd>{p.chaosWins}</dd></div></dl>}
       <Wardrobe />
       <h3>{t("Today's challenges")}</h3>
       <ul className="tasks">{todaysChallenges().map((c) => <li key={c.id} className={p.daily.done.includes(c.id) ? 'got' : ''}>{t(c.text)}<b>{p.daily.done.includes(c.id) ? t('Done') : '+60 XP'}</b></li>)}</ul>
@@ -227,9 +166,9 @@ function ProfilePage() {
   )
 }
 
-const VIEW = { codes: CodesPage, ranks: Ranks, awards: Awards, secrets: Secrets, profile: ProfilePage, settings: SettingsPage }
+const VIEW = { codes: CodesPage, awards: Awards, secrets: Secrets, profile: ProfilePage, settings: SettingsPage }
 
-/** The secret bunny handbook: one book, five chapters. */
+/** The secret bunny handbook: one book, many chapters. */
 export function Handbook({ page }: { page: Page }) {
   const View = VIEW[page]
   const body = useRef<HTMLDivElement>(null)

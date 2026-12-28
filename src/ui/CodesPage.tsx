@@ -65,7 +65,7 @@ export function CodesPage() {
   return (
     <>
       <div className="book-lead">
-        <p><b>{t('{n} of {m}', { n: count, m: CODES.length })}</b> {t('codes found. Type one any time, or tap its button. Runs that use codes earn no XP and are not ranked.')}</p>
+        <p><b>{t('{n} of {m}', { n: count, m: CODES.length })}</b> {t('codes found. Type one any time, or tap its button. Runs that use codes earn no XP.')}</p>
         <button type="button" className="btn btn-soft" aria-expanded={pad} onClick={() => { bus.emit('ui', {}); setPad(!pad) }}>{t(pad ? 'Hide letters' : 'Enter a code')}</button>
       </div>
       {pad && <Keypad />}

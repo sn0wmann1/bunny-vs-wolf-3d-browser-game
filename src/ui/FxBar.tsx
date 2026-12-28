@@ -14,7 +14,7 @@ function Pill({ id }: { id: CodeId }) {
   return <div className="fx" ref={ref} role="img" aria-label={t('{code} active', { code: id })} style={{ '--glow': c.color } as React.CSSProperties}>{EMBLEMS[c.icon]}</div>
 }
 
-/** Under the score: XP as it comes in, and which codes are running. */
+/** XP as it comes in, and which codes are running. */
 export function FxBar() {
   const fx = useGame((s) => s.fx)
   const assisted = useGame((s) => s.assisted)

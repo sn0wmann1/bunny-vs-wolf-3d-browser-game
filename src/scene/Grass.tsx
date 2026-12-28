@@ -2,7 +2,8 @@ import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { game } from '../game/store'
-import { scatter } from '../game/layout'
+import { ISLAND_RADIUS } from '../game/config'
+import { ISLAND_SCALE_MAX, islandScale, outline, scatter } from '../game/layout'
 import { grassMaterial, wind } from '../lib/materials'
 import { G } from '../sim/state'
 
@@ -32,9 +33,10 @@ const onPath = (x: number, z: number) => Math.abs(Math.hypot(x, z) - 2.9) < 0.55
 
 export function Grass({ count }: { count: number }) {
   const ref = useRef<THREE.InstancedMesh>(null)
-  const geo = useMemo(tuft, [])
+  // A fresh shape for each count, because the reach of every tuft is stored on it.
+  const geo = useMemo(tuft, [count])
   const mat = useMemo(grassMaterial, [])
-  const pts = useMemo(() => scatter(count, 123, 0, 14, 0.05).filter((p) => !onPath(p.x, p.z)), [count])
+  const pts = useMemo(() => scatter(Math.round(count * ISLAND_SCALE_MAX ** 2), 123, 0, ISLAND_RADIUS * ISLAND_SCALE_MAX * 1.04, 0.05, ISLAND_SCALE_MAX).filter((p) => !onPath(p.x, p.z)), [count])
   useLayoutEffect(() => {
     const m = ref.current!
     const o = new THREE.Object3D()
@@ -50,11 +52,14 @@ export function Grass({ count }: { count: number }) {
       m.setMatrixAt(i, o.matrix)
       m.setColorAt(i, c.copy(a).lerp(b, (p.k * 29) % 1))
     })
+    const reach = Float32Array.from(pts, (p) => Math.hypot(p.x, p.z) / outline(Math.atan2(p.z, p.x)))
+    geo.setAttribute('aReach', new THREE.InstancedBufferAttribute(reach, 1))
     m.instanceMatrix.needsUpdate = true
     m.instanceColor!.needsUpdate = true
     m.computeBoundingSphere()
-  }, [pts])
+  }, [pts, geo])
   useFrame((_, dt) => {
+    wind.uReach.value = islandScale(G.edge)
     if (!game().fx.includes('FROZENWORLD')) wind.uTime.value += dt
     const push = (v: THREE.Vector3, x: number, z: number, y: number, r: number) => v.set(x, z, y > 0.6 ? 0.01 : r)
     push(wind.uPushA.value, G.bunny.x, G.bunny.z, G.bunny.y, 0.35 + G.bunny.scale * 0.65)

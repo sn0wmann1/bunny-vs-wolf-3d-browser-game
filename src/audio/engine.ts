@@ -144,6 +144,19 @@ function wire() {
     tone({ f: 240, to: 55, dur: 0.22, type: 'square', vol: 0.22 + power * 0.2 })
     noise({ dur: 0.14, f: 3200, to: 300, vol: 0.6 })
   })
+  bus.on('down', () => { tone({ f: 500, to: 60, dur: 0.7, type: 'triangle', vol: 0.35, vib: 12 }); [72, 76, 79].forEach((n, i) => tone({ f: NOTE(n), dur: 0.2, type: 'triangle', vol: 0.2, at: 0.1 + i * 0.08 })) })
+  bus.on('waveClear', () => {
+    [67, 72, 76, 79, 84].forEach((n, i) => tone({ f: NOTE(n), dur: 0.34, type: 'triangle', vol: 0.24, at: 0.25 + i * 0.1 }))
+    noise({ dur: 1.8, f: 120, to: 420, vol: 0.4, attack: 0.3 })
+  })
+  bus.on('wave', ({ n }) => { for (let i = 0; i < n; i++) growl(0.7, 70 + i * 14, 0.8); [43, 43, 50].forEach((k, i) => tone({ f: NOTE(k), dur: 0.24, type: 'sawtooth', vol: 0.16, at: i * 0.16 })) })
+  bus.on('gift', () => [84, 88, 91].forEach((n, i) => tone({ f: NOTE(n), dur: 0.3, vol: 0.13, at: i * 0.07 })))
+  bus.on('power', ({ id }) => {
+    const tune = { friends: [72, 76, 79, 76, 84], shield: [60, 67, 72], magnet: [64, 71, 64, 71, 76], frost: [96, 91, 88, 84, 79] }[id]
+    tune.forEach((n, i) => tone({ f: NOTE(n), dur: 0.28, type: 'triangle', vol: 0.22, at: i * 0.08 }))
+    if (id === 'frost') noise({ dur: 0.9, f: 6500, to: 2500, type: 'highpass', vol: 0.16 })
+  })
+  bus.on('shieldPop', () => { tone({ f: 1500, to: 300, dur: 0.3, type: 'triangle', vol: 0.28 }); noise({ dur: 0.3, f: 4200, to: 1500, type: 'bandpass', vol: 0.4 }) })
   bus.on('bonk', () => { tone({ f: 520, to: 180, dur: 0.18, type: 'square', vol: 0.16 }); tone({ f: 900, dur: 0.5, vol: 0.08, vib: 9, at: 0.1 }) })
   bus.on('hurt', () => { tone({ f: 900, to: 320, dur: 0.28, type: 'triangle', vol: 0.35, vib: 24 }); noise({ dur: 0.12, f: 1800, vol: 0.4 }) })
   bus.on('stage', ({ stage }) => {

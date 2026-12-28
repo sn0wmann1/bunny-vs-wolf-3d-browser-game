@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { bus } from '../game/bus'
 import { codeOf } from '../game/codes'
+import { powerOf } from '../game/powers'
 import { game } from '../game/store'
 import { starGeometry } from '../models/wolf'
 import { G } from '../sim/state'
@@ -121,6 +122,22 @@ export function Particles() {
         stars.burst(x, z, { n: 10, colors: ['#ffe45c', '#ffffff'], speed: 4, up: 6, size: 0.18, life: 0.8, y: 1 })
         balls.burst(x, z, { n: 14, colors: leaf(), speed: 2.5, up: 5, size: 0.14, life: 1.1, g: 4, drag: 2, y: 1.6, spread: 1 })
       }),
+      bus.on('down', ({ x, z }) => {
+        stars.burst(x, z, { n: 30, colors: ['#ffe45c', '#ffffff', '#ff8a2a'], speed: 8, up: 11, size: 0.24, life: 1.2, g: 12, y: 1 })
+        ring(x, z, 6, 0.6, '#ffffff')
+      }),
+      bus.on('waveClear', () => {
+        const { x, z } = drawn.bunny
+        balls.burst(x, z, { n: 70, colors: CONFETTI, speed: 7, up: 14, size: 0.16, life: 2.6, g: 8, drag: 1, y: 1 })
+        ring(0, 0, 18, 1.6, '#c0ec74')
+      }),
+      bus.on('gift', ({ x, z }) => { stars.burst(x, z, { n: 14, colors: ['#ff9fd6', '#ffe45c', '#ffffff'], speed: 3, up: 8, size: 0.17, life: 0.9, g: 8, y: 0.4 }); ring(x, z, 2.4, 0.5, '#ffe45c') }),
+      bus.on('power', ({ id, x, z }) => {
+        const { color } = powerOf(id)
+        stars.burst(x, z, { n: 24, colors: [color, '#ffffff'], speed: 6, up: 9, size: 0.2, life: 1, g: 9, y: 0.8 })
+        ring(x, z, id === 'frost' ? 16 : 5, id === 'frost' ? 0.9 : 0.6, color)
+      }),
+      bus.on('shieldPop', ({ x, z }) => { stars.burst(x, z, { n: 22, colors: ['#4fc3ff', '#ffffff'], speed: 7, up: 6, size: 0.18, life: 0.7, y: 0.8 }); ring(x, z, 3.5, 0.4, '#4fc3ff') }),
       bus.on('hurt', ({ x, z }) => balls.burst(x, z, { n: 14, colors: ['#ffffff', '#ffe9d6', '#ff8c9b'], speed: 3.5, up: 5, size: 0.13, life: 0.8, g: 7, drag: 2 })),
       bus.on('stage', ({ x, z, stage }) => {
         stars.burst(x, z, { n: 26, colors: ['#ffe45c', '#ffffff', '#ff9fae', '#8fd3ff'], speed: 5 + stage, up: 9, size: 0.2, life: 1.2, g: 8, y: 0.6 })
@@ -169,7 +186,7 @@ export function Particles() {
         p.x += p.vx * dt
         p.y += p.vy * dt
         p.z += p.vz * dt
-        if (p.y < 0.06 && Math.hypot(p.x, p.z) < 14) { p.y = 0.06; p.vy *= -0.35; p.vx *= 0.7; p.vz *= 0.7 }
+        if (p.y < 0.06 && Math.hypot(p.x, p.z) < G.edge + 2) { p.y = 0.06; p.vy *= -0.35; p.vx *= 0.7; p.vz *= 0.7 }
         const k = p.life / p.max
         const s = p.size * base * (1 + p.grow * Math.min(1, k * 3)) * (k < 0.65 ? 1 : (1 - k) / 0.35)
         o.position.set(p.x, p.y, p.z)

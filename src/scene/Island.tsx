@@ -1,7 +1,9 @@
-import { useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { outline } from '../game/layout'
+import { islandScale, outline } from '../game/layout'
+import { G } from '../sim/state'
 import { GeoBuilder, cap, rock } from '../lib/geo'
 import { rng } from '../lib/math'
 import { sceneryMaterial, snowyMaterial } from '../lib/materials'
@@ -130,8 +132,17 @@ export function Island({ textureSize }: { textureSize: number }) {
     diffuseColor.rgb = mix(diffuseColor.rgb, s, cover);`), [map])
   const soil = useMemo(() => snowyMaterial('soil', { vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }, `
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.7, 0.88, 1.15) + vec3(0.03, 0.05, 0.08), cover);`), [])
+  // Between waves the island grows. The painted ground stays put while its edge moves out.
+  const all = useRef<THREE.Group>(null)
+  useFrame(() => {
+    const k = islandScale(G.edge)
+    if (all.current!.scale.x === k) return
+    all.current!.scale.set(k, 1 + (k - 1) * 0.5, k)
+    map.repeat.setScalar(k)
+    map.offset.setScalar(0.5 - 0.5 * k)
+  })
   return (
-    <group>
+    <group ref={all}>
       <mesh geometry={cap3d} material={ground} receiveShadow castShadow />
       <mesh geometry={under} material={soil} receiveShadow castShadow />
       <mesh geometry={extras} material={mat} castShadow receiveShadow />

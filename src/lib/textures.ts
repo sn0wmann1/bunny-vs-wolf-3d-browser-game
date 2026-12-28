@@ -69,7 +69,7 @@ export function woodTexture() {
 }
 
 /** World metres covered by the ground texture (centred on the island). */
-export const GROUND_SPAN = 30
+export const GROUND_SPAN = 42
 
 /** Meadow with mown stripes, a worn path, soil beds and baked contact shadows. */
 export function groundTexture(size: number) {
@@ -82,7 +82,7 @@ export function groundTexture(size: number) {
   g.save()
   g.translate(size / 2, size / 2)
   g.rotate(-Math.PI / 4)
-  for (let i = -12; i < 12; i++) {
+  for (let i = -17; i < 17; i++) {
     g.fillStyle = i % 2 ? 'rgba(190,235,95,.20)' : 'rgba(40,130,50,.10)'
     g.fillRect(i * 2 * px, -size, 2 * px, size * 2)
   }
@@ -95,8 +95,8 @@ export function groundTexture(size: number) {
     g.fillStyle = gr
     g.fillRect(X(x - r), X(z - r), r * 2 * px, r * 2 * px)
   }
-  for (let i = 0; i < 110; i++) {
-    blot((rand() - 0.5) * 28, (rand() - 0.5) * 28, 0.8 + rand() * 2.6, rand() > 0.5 ? '205,240,110' : '45,140,55', 0.2)
+  for (let i = 0; i < 216; i++) {
+    blot((rand() - 0.5) * 40, (rand() - 0.5) * 40, 0.8 + rand() * 2.6, rand() > 0.5 ? '205,240,110' : '45,140,55', 0.2)
   }
   // A path worn by many laps around the stump, wandering off to two sides.
   const path = (width: number, color: string) => {
@@ -107,8 +107,10 @@ export function groundTexture(size: number) {
     g.arc(X(0), X(0), 2.9 * px, 0, 7)
     g.moveTo(X(2.3), X(1.8))
     g.bezierCurveTo(X(4), X(4.5), X(3.6), X(8), X(5.6), X(12.8))
+    g.lineTo(X(8.2), X(18.8))
     g.moveTo(X(-2.2), X(-1.9))
     g.bezierCurveTo(X(-4.5), X(-3), X(-4.6), X(-7.5), X(-6), X(-13))
+    g.lineTo(X(-8.4), X(-18.2))
     g.stroke()
   }
   g.filter = `blur(${0.12 * px}px)`

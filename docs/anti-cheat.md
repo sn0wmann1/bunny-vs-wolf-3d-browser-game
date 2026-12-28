@@ -1,7 +1,7 @@
 # Season 2 scores and cheating
 
-**Status: Season 2 scores are saved on the player's device only. Global Season 2 submissions are switched off, and there is
-no code to send them.** The online board shows Season 1, read-only.
+**Status: scores are switched off altogether.** The game is a test version: it keeps no scores, shows no leaderboard and
+contacts no server. These notes, written for Season 2, are for whoever brings leaderboards back.
 
 ## Why they are off
 
@@ -29,7 +29,7 @@ Every rule holds, because the server only sees claims that fit together. The has
 
 All of these, tested:
 
-- [ ] The server works out the score itself, using `src/game/scoring.ts`. It never accepts one.
+- [ ] The server works out the score itself, using the same scoring code as the game. It never accepts one.
 - [ ] **Replay:** the server deals the random seed, receives the player's inputs, and plays the run again. Its own wolf
       decides what was hit. A run whose replay differs is refused.
 - [ ] The same run gives the same result in Chrome, Safari, Firefox and on the server. This needs seeded luck in `src/sim`,
@@ -43,7 +43,7 @@ Even then, a program that genuinely plays well looks like a good player. Expect 
 
 ## Season 1
 
-- Old records stay in `bvw.best`, `bvw.chaosBest`, `bvw.runs` and `bvw.unsent`. This version reads them and never writes
-  them. Season 2 uses `bvw.s2.*`, so going back to an older version loses nothing.
+- Records of both seasons on a player's device (`bvw.best`, `bvw.runs`, `bvw.s2.*` and so on) are deleted when this version
+  starts.
 - The game no longer sends to Season 1. **The database itself still accepts Season 1 runs** from the current live website,
-  older app versions, or anyone calling it directly. Closing it is a production change and needs the owner's approval.
+  older app versions, or anyone calling it directly. Deleting its rows or closing it is a production change for the owner to make.

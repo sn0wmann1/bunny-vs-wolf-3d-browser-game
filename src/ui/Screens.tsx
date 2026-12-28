@@ -1,10 +1,9 @@
-import { num, t } from '../game/lang'
+import { t } from '../game/lang'
 import { Rich } from './Rich'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { bus } from '../game/bus'
-import { STAGES } from '../game/config'
-import { POINTS, ranked, type WinParts } from '../game/scoring'
+import { STAGES, WAVES } from '../game/config'
 import { findEgg, nextUnlock, runXp } from '../game/progress'
 import { levelFor, useProfile } from '../game/profile'
 import { togglePause } from '../game/input'
@@ -15,6 +14,8 @@ import { Btn, click } from './Btn'
 import { Intro, begin } from './Intro'
 import { Handbook, PAGES, XpBar, openPage } from './Handbook'
 import { SoundButton } from './Hud'
+import { GiftIcon } from './Powers'
+import { GIFT_EVERY } from '../game/powers'
 import { ChaosMenu } from './Chaos'
 import { TABS } from './emblems'
 import { BunnyIcon, CarrotIcon, HomeIcon, InstallIcon, PlayIcon, RestartIcon, ShareIcon, WolfIcon } from './icons'
@@ -48,7 +49,6 @@ function Install() {
 }
 
 function Start() {
-  const best = useGame((s) => s.best)
   const ready = useGame((s) => s.ready)
   const lvl = useProfile((p) => levelFor(p.xp))
   const nick = useProfile((p) => p.nick)
@@ -81,7 +81,10 @@ function Start() {
         <nav className="tiles" aria-label={t('Bunny handbook')}>
           {PAGES.filter((p) => p.id !== 'settings').map((p) => <button type="button" key={p.id} aria-label={t(p.title)} onClick={() => openPage(p.id)}>{TABS[p.id]}<span>{p.id === 'profile' ? t('Level {n}', { n: lvl }) : t(p.label)}</span></button>)}
         </nav>
-        {(best > 0 || seenIntro()) && <p className="best">{seenIntro() && <button type="button" onClick={() => openPage('profile')}>{t('Hi, {name}!', { name: nick })}</button>}{best > 0 && <span>{t('Best score')} {num(best)}</span>}</p>}
+        <p className="best">
+          {seenIntro() && <button type="button" onClick={() => openPage('profile')}>{t('Hi, {name}!', { name: nick })}</button>}
+          <span className="test-note">{t('Test version: no scores')}</span>
+        </p>
       </div>
     </div>
   )
@@ -104,6 +107,10 @@ function Tutorial() {
       art: <><WolfIcon /><span className="bang">!</span></>, title: 'Bait the wolf',
       text: 'A red arrow shows where it will pounce. Step aside, or trick it into a tree. Once you are the *Bunny Boss*, slam it flat.',
     },
+    {
+      art: <><BunnyIcon /><BunnyIcon /><GiftIcon /></>, title: 'Waves and gifts',
+      text: 'Each wave brings *one more wolf* and a *bigger island*. Every {g} carrots a *gift bubble* appears: bunny friends, a shield, a carrot magnet or a deep freeze.',
+    },
   ]
   const last = i === cards.length - 1
   const done = () => { save('bvw.tutorial', '1'); startRun() }
@@ -113,7 +120,7 @@ function Tutorial() {
       <div className="panel tut" role="dialog" aria-label={t('How to play')}>
         <div className="tut-art" key={i}>{c.art}</div>
         <h2>{t(c.title)}</h2>
-        <p key={mode}><Rich text={c.text} vars={{ a: STAGES[2].need, b: STAGES[3].need, c: STAGES[4].need }} /></p>
+        <p key={mode}><Rich text={c.text} vars={{ a: STAGES[2].need, b: STAGES[3].need, c: STAGES[4].need, g: GIFT_EVERY }} /></p>
         <div className="dots" aria-hidden="true">{cards.map((_, k) => <i key={k} className={k === i ? 'on' : ''} />)}</div>
         <div className="row">
           <Btn kind="btn-soft" onClick={i ? () => setI(i - 1) : () => game().set({ phase: 'menu' })}>{t('Back')}</Btn>
@@ -132,10 +139,7 @@ function Paused() {
         <p>{t('The wolf is waiting politely.')}</p>
         <div className="col">
           <Btn kind="btn-big" focus onClick={togglePauseQuiet}><PlayIcon />{t('Resume')}</Btn>
-          <div className="row">
-            <Btn kind="btn-soft" onClick={() => openPage('codes')}>{t('Cheat codes')}</Btn>
-            <Btn kind="btn-soft" onClick={() => openPage('ranks')}>{t('Leaderboard')}</Btn>
-          </div>
+          <Btn kind="btn-soft" onClick={() => openPage('codes')}>{t('Cheat codes')}</Btn>
           <div className="row">
             <Btn kind="btn-soft" onClick={startRun}><RestartIcon />{t('Restart')}</Btn>
             <Btn kind="btn-soft" onClick={goToMenu}><HomeIcon />{t('Menu')}</Btn>
@@ -148,24 +152,16 @@ function Paused() {
 }
 const togglePauseQuiet = () => togglePause()
 
-/** Shows a winner where the points came from. */
-function Sum({ p }: { p: WinParts }) {
-  const rows: [string, number][] = [['Win', p.win], ['Speed', p.speed], ['Growing and dodging', p.run], ['No bites', p.clean], ['Chaos', p.chaos]]
-  return <p className="sum">{rows.filter(([, n]) => n > 0).map(([k, n]) => <span key={k}>{t(k === 'No bites' && n < POINTS.clean[0] ? 'Few bites' : k)} <b>{num(n)}</b></span>)}{p.mult > 1 && <b>×{p.mult}</b>}</p>
-}
-
 function Stats() {
   const s = useGame()
-  const best = s.mode === 'chaos' ? s.chaosBest : s.best
-  const [record] = useState(() => !s.assisted && ranked(s.time) && s.score > 0 && s.score >= best)
   const next = nextUnlock()
+  const clock = `${Math.floor(s.time / 60)}:${String(s.time % 60).padStart(2, '0')}`
   return (
     <>
-      <div className="final"><b>{num(s.score)}</b><span>{s.assisted ? t('Assisted run: not ranked, no XP') : !ranked(s.time) ? t('Over ten minutes: just for fun') : record ? t('New best score!') : `${t('Best')} ${num(best)}`}</span></div>
-      {s.parts && <Sum p={s.parts} />}
+      <div className="final"><b>{s.mode === 'chaos' ? clock : t('Wave {n} of {m}', { n: s.wave, m: WAVES.length })}</b>{s.assisted && <span>{t('Assisted run: no XP')}</span>}</div>
       <dl>
         <div><dt>{t('Carrots')}</dt><dd>{s.carrots}</dd></div>
-        <div><dt>{t('Time')}</dt><dd>{Math.floor(s.time / 60)}:{String(s.time % 60).padStart(2, '0')}</dd></div>
+        <div><dt>{t('Time')}</dt><dd>{clock}</dd></div>
         <div><dt>{t('Size')}</dt><dd>{t(STAGES[s.stage].name.replace(' Bunny', '').replace('Bunny ', ''))}</dd></div>
       </dl>
       {!s.assisted && <div className="earned"><XpBar /><small>{t('+{n} XP this run', { n: runXp() })}{next && `. ${t('Next code: {code}', { code: next.id })}`}</small></div>}
@@ -179,16 +175,17 @@ function Ending({ win }: { win: boolean }) {
   const angel = useGame((s) => s.snowland)
   const stage = useGame((s) => s.stage)
   const chaos = useGame((s) => s.mode === 'chaos')
+  const wave = useGame((s) => s.wave)
   useEffect(() => { const id = setTimeout(() => setShow(true), win ? 3300 : 1700); return () => clearTimeout(id) }, [win])
   if (!show) return null
-  const tip = stage === 1 ? 'Circle the stump. The wolf turns wide.'
+  const tip = wave > 1 ? 'Grab the gift bubbles. Bunny friends keep wolves busy.' : stage === 1 ? 'Circle the stump. The wolf turns wide.'
     : stage === 2 ? 'Dash straight through a pounce, not away from it.'
       : 'Hit the wolf while it catches its breath.'
   return (
     <div className={`screen ending ${win ? 'win' : 'lose'}`}>
       <div className="panel" role="dialog" aria-label={t(win ? 'Victory' : 'Game over')}>
         <h2>{t(win ? (angel ? 'Snow angel!' : 'Bunny wins!') : chaos ? 'Chaos wins!' : 'Caught!')}</h2>
-        <p>{t(win ? (angel ? 'The wolf makes a rather lovely one.' : chaos ? 'A real one this time. We checked.' : 'The wolf has reconsidered its diet.') : chaos ? 'Technically, none of that was your fault.' : tip)}</p>
+        <p>{t(win ? (angel ? 'The wolf makes a rather lovely one.' : chaos ? 'A real one this time. We checked.' : 'The whole pack has reconsidered its diet.') : chaos ? 'Technically, none of that was your fault.' : tip)}</p>
         <Stats />
         <div className="col">
           <Btn kind="btn-big" focus onClick={startRun}><RestartIcon />{t(win ? 'Play again' : 'Try again')}</Btn>

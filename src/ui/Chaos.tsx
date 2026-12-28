@@ -1,4 +1,4 @@
-import { num, t } from '../game/lang'
+import { t } from '../game/lang'
 import { useEffect, useRef, useState } from 'react'
 import { bus } from '../game/bus'
 import { DIFFICULTY, eventOf, type ChaosLevel } from '../game/chaosData'
@@ -12,7 +12,6 @@ import { useRaf } from './useRaf'
 export function ChaosMenu() {
   const level = useGame((s) => s.chaosLevel)
   const calm = useGame((s) => s.calm)
-  const best = useGame((s) => s.chaosBest)
   const pick = (l: ChaosLevel) => { bus.emit('ui', {}); game().set({ chaosLevel: l }); save('bvw.chaosLevel', String(l)) }
   const go = () => { bus.emit('ui', {}); game().set({ mode: 'chaos' }); startRun() }
   return (
@@ -32,7 +31,6 @@ export function ChaosMenu() {
           <button type="button" className="btn btn-soft" onClick={() => { bus.emit('ui', {}); game().set({ chaosMenu: false }) }}>{t('Back')}</button>
           <button type="button" className="btn btn-big btn-chaos" autoFocus onClick={go}><PlayIcon />{t('Bring it on')}</button>
         </div>
-        {best > 0 && <small className="chaos-best">{t('Chaos best')} {num(best)}</small>}
       </div>
     </div>
   )

@@ -7,7 +7,7 @@
 
 ## Full description
 
-One small bunny. One meadow full of magic carrots. One wolf who skipped breakfast.
+One small bunny. One meadow full of magic carrots. Wolves who skipped breakfast.
 
 Run, hop and eat. Every carrot makes you bigger, and every size teaches you a new trick: first a dash, then a kick, and finally a ground slam that flattens the wolf for good.
 
@@ -16,13 +16,16 @@ Run, hop and eat. Every carrot makes you bigger, and every size teaches you a ne
 • 20 cheat codes to unlock as you level up
 • Skins for the bunny and the wolf, from ninja to solid gold
 • Achievements, daily challenges and well-hidden secrets
-• Daily and all-time leaderboards, with no account needed
+• Three waves on an island that keeps growing, with bunny friends, shields and other super powers to help you
 • Play offline, any time
 • English, Kurdish Sorani and Kurdish Badini
 
 No ads. No purchases. Just carrots.
 
 ## Data safety form
+
+This table describes app 1.0.2 and older, which send scores. A build of the test version has no scores and sends nothing to
+a leaderboard: once no older version is offered, answer "no data collected" instead.
 
 | Question | Answer |
 | --- | --- |

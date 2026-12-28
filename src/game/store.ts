@@ -2,12 +2,12 @@ import { create } from 'zustand'
 import type { ChaosId, ChaosLevel } from './chaosData'
 import type { CodeId } from './codes'
 import { MAX_HEALTH, type Stage } from './config'
-import type { WinParts } from './scoring'
+import type { PowerId } from './powers'
 
 export type Lang = 'en' | 'ckb' | 'bad'
 export type Phase = 'menu' | 'tutorial' | 'playing' | 'paused' | 'gameover' | 'victory'
 export type InputMode = 'keyboard' | 'touch'
-export type Page = 'codes' | 'ranks' | 'awards' | 'secrets' | 'profile' | 'settings'
+export type Page = 'codes' | 'awards' | 'secrets' | 'profile' | 'settings'
 export type Mode = 'normal' | 'chaos'
 export type Quality = 'high' | 'medium' | 'low'
 
@@ -18,14 +18,13 @@ interface GameStore {
   carrots: number
   growth: number
   stage: Stage
-  score: number
-  /** How the last win added up. */
-  parts: WinParts | null
-  /** Season 2 records. Season 1's stay untouched under their old names. */
-  best: number
-  chaosBest: number
   combo: number
-  wolfHp: number
+  /** Normal Mode: the wave being fought, and each of its wolves' health, 0-1. */
+  wave: number
+  pack: number[]
+  /** Super powers in effect, and carrots eaten towards the next gift. */
+  powers: PowerId[]
+  charge: number
   time: number
   muted: boolean
   inputMode: InputMode
@@ -35,11 +34,11 @@ interface GameStore {
   /** Cheat codes in effect, and those lined up for the next run. */
   fx: CodeId[]
   armed: CodeId[]
-  /** A code was used in this run, so it earns no XP and is not ranked. */
+  /** A code was used in this run, so it earns no XP. */
   assisted: boolean
   /** Which page of the handbook is open, over the menu or pause screen. */
   page: Page | null
-  /** Chaos Mode is a separate game: its own events, records and rankings. */
+  /** Chaos Mode is a separate game: its own events and records. */
   mode: Mode
   chaosLevel: ChaosLevel
   chaosMenu: boolean
@@ -77,19 +76,22 @@ const coarse = matchMedia('(pointer: coarse)').matches
 const forced = new URLSearchParams(location.search).get('quality') as Quality | null
 export const qualityLocked = forced === 'high' || forced === 'medium' || forced === 'low'
 
-export const BEST_KEYS = { best: 'bvw.s2.best', chaosBest: 'bvw.s2.chaosBest' }
+/**
+ * Scores are switched off in this test version, and the ones earlier versions
+ * saved on this device are deleted. Levels, awards, skins and settings stay.
+ */
+const OLD_SCORES = ['bvw.best', 'bvw.chaosBest', 'bvw.runs', 'bvw.unsent', 'bvw.s2.best', 'bvw.s2.chaosBest', 'bvw.s2.runs']
+try { OLD_SCORES.forEach((k) => localStorage.removeItem(k)) } catch { /* storage may be blocked */ }
 
 export const FRESH_RUN = {
-  health: MAX_HEALTH, carrots: 0, growth: 0, stage: 1 as Stage, score: 0, combo: 0, parts: null as WinParts | null,
-  wolfHp: 100, time: 0, banner: null, chaos: [] as ChaosId[], fakeWin: false, patience: null,
+  health: MAX_HEALTH, carrots: 0, growth: 0, stage: 1 as Stage, combo: 0,
+  wave: 1, pack: [1], powers: [] as PowerId[], charge: 0, time: 0, banner: null, chaos: [] as ChaosId[], fakeWin: false, patience: null,
 }
 
 export const useGame = create<GameStore>((set) => ({
   ready: false,
   phase: 'menu',
   ...FRESH_RUN,
-  best: Number(read(BEST_KEYS.best) ?? 0) || 0,
-  chaosBest: Number(read(BEST_KEYS.chaosBest) ?? 0) || 0,
   mode: 'normal',
   chaosLevel: (Math.min(3, Math.max(1, Number(read('bvw.chaosLevel')) || 1)) as ChaosLevel),
   chaosMenu: false,

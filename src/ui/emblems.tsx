@@ -50,7 +50,6 @@ export const MEDALS: Record<string, ReactNode> = {
 }
 export const TABS = {
   codes: pic(<><path d="M5 5h9c2 0 2 1 2 2 0-1 0-2 2-2h9v21h-9c-2 0-2 1-2 2 0-1 0-2-2-2H5z" fill="#b28dff" /><path d="M16 7v20M10.500 11l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#ffe45c" strokeWidth={1.500} /></>),
-  ranks: pic(<><path d="M9 4h14v8c0 5-3 8-7 8s-7-3-7-8zM9 7H4c0 5 2 7 6 8M23 7h5c0 5-2 7-6 8M16 20v5M10 28h12v-3H10z" fill="#ffc93c" /></>),
   awards: MEDALS.first,
   secrets: pic(<><path d="M10 11c0-9 13-8 12 0-.500 4-6 4.500-6 9" fill="none" strokeWidth={7} /><path d="M10 11c0-9 13-8 12 0-.500 4-6 4.500-6 9" fill="none" stroke="#8fdcff" strokeWidth={3} /><circle cx="16" cy="27" r="3" fill="#8fdcff" /></>),
   profile: <BunnyIcon />,

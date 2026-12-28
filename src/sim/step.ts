@@ -3,14 +3,15 @@ import { beginRunCheats, clearTimed, tickCheats } from '../game/cheats'
 import { CAM_YAW, FURY } from '../game/config'
 import { input } from '../game/input'
 import { t } from '../game/lang'
-import { RANKED_SECONDS } from '../game/scoring'
 import { FRESH_RUN, game } from '../game/store'
 import { clamp, damp, lerp, smooth, wrapAngle } from '../lib/math'
 import { updateBunny, updateGrowth } from './bunny'
 import { seedCarrots, updateCarrots } from './carrots'
 import { C, resetChaos, tickChaos, tickFreeze, chaosOn } from './chaos'
 import { G, resetState } from './state'
-import { updateWolf } from './wolf'
+import { hasPower, updatePowers } from './powers'
+import { updatePack } from './wolf'
+import { updateEdge, updateWaves } from './waves'
 
 export function startRun() {
   resetState()
@@ -38,10 +39,11 @@ export function goToMenu() {
 export function step(dt: number) {
   const { phase } = game()
   G.phaseTime += dt
+  updateEdge(dt)
   if (phase === 'menu' || phase === 'tutorial') return menuStep(dt)
   if (G.hitStop > 0 || (phase === 'playing' && tickFreeze(dt))) {
     G.hitStop = Math.max(0, G.hitStop - dt)
-    G.bunny.vx = G.bunny.vz = G.wolf.vx = G.wolf.vz = 0
+    for (const a of [G.bunny, ...G.wolves]) a.vx = a.vz = 0
     return
   }
   G.time += dt
@@ -51,7 +53,9 @@ export function step(dt: number) {
     tickChaos(dt)
     if (game().phase !== 'playing') return
     updateBunny(dt)
-    if (game().phase === 'playing') updateWolf(dt)
+    if (game().phase === 'playing') updatePack(dt)
+    if (game().phase === 'playing') updatePowers(dt)
+    if (game().phase === 'playing') updateWaves(dt)
     if (game().phase === 'playing') updateCarrots(dt)
     updateCombo(dt)
     updateFury(dt)
@@ -60,18 +64,17 @@ export function step(dt: number) {
   else if (phase === 'victory') victoryStep(dt)
 }
 
-/** Stalling is allowed, just not comfortable, and not for the record books. */
+/** Stalling is allowed, just not comfortable. */
 function updateFury(dt: number) {
   if (game().phase !== 'playing') return
   const crossed = (now: number, mark: number) => now >= mark && now - dt < mark
-  if (game().stage === 4) {
+  if (game().stage === 4 && G.breather <= 0) {
     G.bossTime += dt
     if (crossed(G.bossTime, FURY.after)) {
-      game().set({ banner: { id: G.time, title: t('The wolf is losing patience'), sub: t('It keeps getting faster. Finish it!') } })
+      game().set({ banner: { id: G.time, title: t(G.wolves[1].on ? 'The wolves are losing patience' : 'The wolf is losing patience'), sub: t(G.wolves[1].on ? 'They keep getting faster. Finish them!' : 'It keeps getting faster. Finish it!') } })
       bus.emit('howl', {})
     }
   }
-  if (crossed(G.time, RANKED_SECONDS)) bus.emit('notice', { title: t('Ten minutes!'), sub: t('This run is now just for fun.'), tone: 'locked' })
 }
 
 function updateCombo(dt: number) {
@@ -101,7 +104,9 @@ function updateThreat(dt: number) {
   if (game().fx.includes('SECRETWOLF')) { target = 0.15; mood = 'Just a gentleman' }
   if (chaosOn('DISCO') && w.state === 'chase') mood = 'Dancing'
   if (chaosOn('GIANTWOLF') && w.state === 'chase') mood = 'Enormous'
-  if (w.state === 'intro') { target = 0.3; mood = 'Smells a snack' }
+  if (hasPower('frost')) { target = 0; mood = 'Frozen solid' }
+  if (!w.on || w.state === 'defeated') { target = 0; mood = 'All clear' }
+  if (w.state === 'intro' && w.on) { target = 0.3; mood = 'Smells a snack' }
   G.threat = damp(G.threat, target, 7, dt)
   G.mood = mood
 }
@@ -137,20 +142,25 @@ function menuStep(dt: number) {
 
 function defeatStep(dt: number) {
   const b = G.bunny
-  const w = G.wolf
   updateGrowth(dt)
   b.hurtT += dt
   b.vx = b.vz = 0
   b.kx = damp(b.kx, 0, 3.5, dt)
   b.kz = damp(b.kz, 0, 3.5, dt)
   b.y = Math.max(0, Math.sin(clamp(G.phaseTime / 0.55, 0, 1) * Math.PI)) * 1.3
-  w.t += dt
-  w.hitT += dt
-  w.y = 0
-  w.vx = damp(w.vx, 0, 8, dt)
-  w.vz = damp(w.vz, 0, 8, dt)
-  w.speed = damp(w.speed, 0, 8, dt)
-  w.yaw += Math.sin(Math.atan2(b.x - w.x, b.z - w.z) - w.yaw) * 3 * dt
+  for (const w of G.wolves) {
+    if (!w.on) continue
+    w.t += dt
+    w.hitT += dt
+    w.kx = damp(w.kx, 0, 4, dt)
+    w.kz = damp(w.kz, 0, 4, dt)
+    if (w.state === 'defeated') continue
+    w.y = 0
+    w.vx = damp(w.vx, 0, 8, dt)
+    w.vz = damp(w.vz, 0, 8, dt)
+    w.speed = damp(w.speed, 0, 8, dt)
+    w.yaw += Math.sin(Math.atan2(b.x - w.x, b.z - w.z) - w.yaw) * 3 * dt
+  }
   if (G.phaseTime >= 0.9 && G.phaseTime - dt < 0.9) bus.emit('howl', {})
 }
 

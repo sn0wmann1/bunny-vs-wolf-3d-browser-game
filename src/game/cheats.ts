@@ -7,7 +7,7 @@ import { award } from './progress'
 import { game } from './store'
 import { growTo } from '../sim/combat'
 import { sproutExtra } from '../sim/carrots'
-import { G } from '../sim/state'
+import { G, foes } from '../sim/state'
 
 export const unlocked = (c: Code) => c.level <= level()
 export const isOn = (id: CodeId) => game().fx.includes(id)
@@ -73,7 +73,7 @@ function begin(c: Code) {
     case 'SHADOWBUNNY': G.decoy = { x: b.x, z: b.z }; break
     case 'WOLFDANCE': case 'FROZENWORLD': case 'SECRETWOLF':
       // Call off any attack already under way.
-      Object.assign(G.wolf, { state: 'chase', t: 0, y: 0 })
+      for (const w of foes()) Object.assign(w, { state: 'chase', t: 0, y: 0 })
       break
   }
 }

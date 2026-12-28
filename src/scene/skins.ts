@@ -134,31 +134,31 @@ const EXTRAS: Record<string, () => Bit[]> = {
 }
 
 /** Applies a skin to each character, and swaps it whenever the choice changes. */
-export function tailor(bunny: BunnyRig, wolf: WolfRig, cloth: THREE.Material) {
+export function tailor(bunny: BunnyRig, wolves: WolfRig[], cloth: THREE.Material) {
   const glass = new THREE.MeshStandardMaterial({ color: '#cfeaff', transparent: true, opacity: 0.24, roughness: 0.08, depthWrite: false })
-  const who = {
-    bunny: {
-      list: coats(bunny.root, [bunny.happy, bunny.dizzy, bunny.mouth, bunny.scarf, bunny.band, bunny.crown, bunny.cape, ...bunny.brows], [...bunny.ears.map((e) => e.lower), ...bunny.arms, ...bunny.feet], bunny.eyes),
-      paint: bunnyPaint, rig: bunny, worn: 'classic', mat: null as THREE.MeshStandardMaterial | null,
+  const who = [
+    {
+      kind: 'bunny' as const, list: coats(bunny.root, [bunny.happy, bunny.dizzy, bunny.mouth, bunny.scarf, bunny.band, bunny.crown, bunny.cape, ...bunny.brows], [...bunny.ears.map((e) => e.lower), ...bunny.arms, ...bunny.feet], bunny.eyes),
+      paint: bunnyPaint, rig: bunny as BunnyRig | WolfRig, worn: 'classic', mat: null as THREE.MeshStandardMaterial | null,
     },
-    wolf: {
-      list: coats(wolf.root, [wolf.pupils, wolf.dizzy, wolf.stars, wolf.alert, wolf.tongue, ...wolf.brows], [], wolf.eyes),
-      paint: wolfPaint, rig: wolf, worn: 'wolf', mat: null as THREE.MeshStandardMaterial | null,
-    },
-  }
-  for (const w of Object.values(who)) w.mat = w.list[0].mesh.material as THREE.MeshStandardMaterial
+    ...wolves.map((wolf) => ({
+      kind: 'wolf' as const, list: coats(wolf.root, [wolf.pupils, wolf.dizzy, wolf.stars, wolf.alert, wolf.tongue, ...wolf.brows], [], wolf.eyes),
+      paint: wolfPaint, rig: wolf as BunnyRig | WolfRig, worn: 'wolf', mat: null as THREE.MeshStandardMaterial | null,
+    })),
+  ]
+  for (const w of who) w.mat = w.list[0].mesh.material as THREE.MeshStandardMaterial
   const made = new Map<string, { mesh: THREE.Mesh; top: boolean }[]>()
 
-  const change = (k: 'bunny' | 'wolf', id: string) => {
+  const change = (k: number, id: string) => {
     const w = who[k]
-    const skin = skinOf(k, id)
-    for (const x of made.get(w.worn) ?? []) x.mesh.visible = false
+    const skin = skinOf(w.kind, id)
+    for (const x of made.get(k + w.worn) ?? []) x.mesh.visible = false
     w.worn = id
     // The first skin of each is the model as it was built.
     repaint(w.list, skin, id === 'classic' || id === 'wolf' ? () => null : w.paint(skin))
     w.mat!.roughness = skin.shine ?? 0.72
-    if (EXTRAS[id] && !made.has(id)) {
-      made.set(id, EXTRAS[id]().map(({ on, geo, glass: g, top }) => {
+    if (EXTRAS[id] && !made.has(k + id)) {
+      made.set(k + id, EXTRAS[id]().map(({ on, geo, glass: g, top }) => {
         const mesh = new THREE.Mesh(geo.build(), g ? glass : cloth)
         mesh.castShadow = !g
         w.rig[on].add(mesh)
@@ -166,11 +166,11 @@ export function tailor(bunny: BunnyRig, wolf: WolfRig, cloth: THREE.Material) {
       }))
     }
   }
-  /** `hatted`: something else is on the head, so skin headwear comes off. */
-  return (k: 'bunny' | 'wolf', id: string, hatted: boolean) => {
+  /** 0 is the bunny, then the wolves. `hatted`: something else is on the head, so skin headwear comes off. */
+  return (k: number, id: string, hatted: boolean) => {
     if (who[k].worn !== id) change(k, id)
     let top = false
-    for (const x of made.get(id) ?? []) { x.mesh.visible = !(x.top && hatted); top ||= x.top && x.mesh.visible }
+    for (const x of made.get(k + id) ?? []) { x.mesh.visible = !(x.top && hatted); top ||= x.top && x.mesh.visible }
     return top
   }
 }

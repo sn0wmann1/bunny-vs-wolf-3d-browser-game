@@ -1,4 +1,4 @@
-import { ARENA_RADIUS, ISLAND_RADIUS } from './config'
+import { ARENA_RADIUS, ISLAND_RADIUS, WAVES } from './config'
 import { rng } from '../lib/math'
 
 /**
@@ -26,6 +26,35 @@ export const OBSTACLES: Obstacle[] = [
   o('solid', 7.0 - Math.cos(0.7) * 1, 4.2 - Math.sin(0.7) * 1, 0.5),
 ]
 
+/** Scenery that rises from the ground as the island grows, one ring per wave. */
+export const OUTER: (Obstacle & { wave: number })[] = [
+  { wave: 2, ...o('rock', -11.4, 4.4, 0.85, 0.85, 1) },
+  { wave: 2, ...o('pine', -8.9, -8.3, 0.5, 1.1) },
+  { wave: 2, ...o('tree', -0.6, -12.2, 0.55, 1.05, 1) },
+  { wave: 2, ...o('mushroom', 11.6, -3.9, 0.5, 1.1, 2) },
+  { wave: 2, ...o('rock', 8.4, 8.8, 0.85, 0.8, 0.3) },
+  { wave: 2, ...o('mushroom', -4.6, 11.3, 0.5, 0.9, 4) },
+  { wave: 3, ...o('tree', -14.1, -2.2, 0.55, 1.15, 3) },
+  { wave: 3, ...o('pine', -5.6, -13.2, 0.5, 1.25) },
+  { wave: 3, ...o('tree', 10.4, -9.8, 0.55, 1.1, 5) },
+  { wave: 3, ...o('rock', 14.1, 2.4, 0.95, 0.95, 2) },
+  { wave: 3, ...o('mushroom', 3.2, 14, 0.5, 1.1, 1) },
+  { wave: 3, ...o('rock', -9.9, 10.3, 0.85, 0.85, 4) },
+]
+
+/** The ground in play right now. Everything that moves asks this, not the constants above. */
+export const field = { radius: ARENA_RADIUS, obstacles: OBSTACLES }
+export const obstaclesAt = (wave: number): Obstacle[] => [...OBSTACLES, ...OUTER.filter((ob) => ob.wave <= wave)]
+export function setField(wave: number) {
+  field.radius = WAVES[wave - 1].arena
+  field.obstacles = wave > 1 ? obstaclesAt(wave) : OBSTACLES
+}
+/** The fence stands this far outside the arena, and the island is drawn to match. */
+const FENCE_GAP = 0.65
+export const FENCE_R = ARENA_RADIUS + FENCE_GAP
+export const islandScale = (radius: number) => (radius + FENCE_GAP) / FENCE_R
+export const ISLAND_SCALE_MAX = islandScale(WAVES[WAVES.length - 1].arena)
+
 export const BUNNY_SPAWN = { x: 3.4, z: 3.4 }
 export const WOLF_SPAWN = { x: -5, z: -5.2 }
 
@@ -39,12 +68,12 @@ export function outline(a: number): number {
 
 /** Is there room for a circle of radius `r` here? */
 export function isFree(x: number, z: number, r: number): boolean {
-  if (Math.hypot(x, z) + r > ARENA_RADIUS) return false
-  return OBSTACLES.every((ob) => Math.hypot(ob.x - x, ob.z - z) > ob.r + r)
+  if (Math.hypot(x, z) + r > field.radius) return false
+  return field.obstacles.every((ob) => Math.hypot(ob.x - x, ob.z - z) > ob.r + r)
 }
 
 /** Deterministic scatter used by grass and flowers. */
-export function scatter(count: number, seed: number, minR: number, maxR: number, clear: number) {
+export function scatter(count: number, seed: number, minR: number, maxR: number, clear: number, scale = 1) {
   const rand = rng(seed)
   const pts: { x: number; z: number; k: number }[] = []
   for (let i = 0; pts.length < count && i < count * 12; i++) {
@@ -52,8 +81,8 @@ export function scatter(count: number, seed: number, minR: number, maxR: number,
     const r = Math.sqrt(minR * minR + rand() * (maxR * maxR - minR * minR))
     const x = Math.cos(a) * r
     const z = Math.sin(a) * r
-    if (r > outline(a) - 0.45) continue
-    if (OBSTACLES.some((ob) => Math.hypot(ob.x - x, ob.z - z) < ob.r + clear)) continue
+    if (r > outline(a) * scale - 0.45) continue
+    if ([...OBSTACLES, ...OUTER].some((ob) => Math.hypot(ob.x - x, ob.z - z) < ob.r + clear)) continue
     pts.push({ x, z, k: rand() })
   }
   return pts

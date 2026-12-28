@@ -1,7 +1,8 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { outline } from '../game/layout'
+import { islandScale, outline } from '../game/layout'
+import { G } from '../sim/state'
 import { useGame } from '../game/store'
 import { GeoBuilder, cap, cone, cyl, rock, sph, torus } from '../lib/geo'
 import { sceneryMaterial, snow } from '../lib/materials'
@@ -63,7 +64,8 @@ function WinterProps() {
     // Pop up as the front passes the rim.
     const k = smooth(Math.min(1, Math.max(0, (snow.uSnow.value - 12) / 14)))
     ref.current!.visible = k > 0
-    ref.current!.scale.y = Math.max(0.001, k)
+    const wide = islandScale(G.edge)
+    ref.current!.scale.set(wide, Math.max(0.001, k), wide)
   })
   return <mesh ref={ref} geometry={geo} material={mat} visible={false} castShadow receiveShadow />
 }

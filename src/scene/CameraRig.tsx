@@ -2,7 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { bus } from '../game/bus'
-import { CAM_YAW } from '../game/config'
+import { ARENA_RADIUS, CAM_YAW } from '../game/config'
 import { game } from '../game/store'
 import { clamp, damp, dampAngle, smooth } from '../lib/math'
 import { C } from '../sim/chaos'
@@ -68,14 +68,17 @@ export function CameraRig() {
       const dx = w.x - b.x
       const dz = w.z - b.z
       const gap = Math.hypot(dx, dz)
-      const pull = 0.34 * (1 - smooth((gap - 9) / 7))
+      const pull = G.wolf.on ? 0.34 * (1 - smooth((gap - 9) / 7)) : 0
       tx = b.x + dx * pull
       tz = b.z + dz * pull
       const r = Math.hypot(tx, tz)
-      const max = portrait ? 8.2 : 6.6
+      const max = (portrait ? 8.2 : 6.6) + G.edge - ARENA_RADIUS
       if (r > max) { tx *= max / r; tz *= max / r }
       ty = 0.3 + (G.bunny.scale - 0.64) * 0.5
-      dist = (portrait ? 21.5 : 21.5) + clamp(gap - 5, 0, 8) * (portrait ? 0.7 : 0.5) + (G.bunny.scale - 0.64) * 2.2
+      dist = (portrait ? 21.5 : 21.5) + clamp(G.wolf.on ? gap - 5 : 0, 0, 8) * (portrait ? 0.7 : 0.5) + (G.bunny.scale - 0.64) * 2.2
+      // A wider view for a bigger field, and wider still while it grows.
+      dist += (G.edge - ARENA_RADIUS) * 0.45
+      if (G.breather > 1) dist += 9
       // Lean in on attacks.
       if (G.bunny.action === 'slam') dist += 1.6
       if (G.bunny.action === 'kick') dist -= 0.9

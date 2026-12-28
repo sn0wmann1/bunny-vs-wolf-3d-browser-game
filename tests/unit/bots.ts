@@ -1,9 +1,9 @@
 import { bus } from '../../src/game/bus'
 import { input } from '../../src/game/input'
-import { OBSTACLES } from '../../src/game/layout'
+import { field } from '../../src/game/layout'
 import { game, type Mode } from '../../src/game/store'
 import type { ChaosLevel } from '../../src/game/chaosData'
-import { G } from '../../src/sim/state'
+import { G, foes } from '../../src/sim/state'
 import { startRun, step } from '../../src/sim/step'
 
 /**
@@ -17,23 +17,24 @@ export const BOTS = {
   good: { name: 'good', skill: 0.95 }, farmer: { name: 'farmer', skill: 0.95, farmer: true },
 } satisfies Record<string, Bot>
 
-export interface Result { won: boolean; score: number; time: number; carrots: number; bites: number; ended: boolean; stage: number; oldScore: number }
+export interface Result { won: boolean; wave: number; time: number; carrots: number; bites: number; ended: boolean; stage: number; powers: number; blocked: number; /** When each wave was cleared. */ clears: number[] }
 
 const DT = 1 / 60
 const WOLF_R = 0.68
 let bites = 0
-/** What Season 1 would have paid, for comparison. */
-let old = 0
+let powers = 0
+let blocked = 0
+let clears: number[] = []
 bus.on('hurt', () => { bites++ })
-bus.on('collect', ({ gold, combo }) => { old += (gold ? 300 : 100) * combo })
-bus.on('hitWolf', ({ power }) => { old += Math.round(power * 30 * 15) })
-bus.on('dodge', () => { old += 50 })
-bus.on('bonk', () => { old += 150 })
+bus.on('power', () => { powers++ })
+bus.on('shieldPop', () => { blocked++ })
+bus.on('waveClear', () => { clears.push(game().time) })
 
 export function play(bot: Bot, limit = 400, mode: Mode = 'normal', chaosLevel: ChaosLevel = 1): Result {
   game().set({ mode, chaosLevel, calm: false })
   startRun()
-  bites = old = 0
+  bites = powers = blocked = 0
+  clears = []
   let t = 0
   let dodging: boolean | null = null
   while (game().phase === 'playing' && t < limit) {
@@ -44,8 +45,7 @@ export function play(bot: Bot, limit = 400, mode: Mode = 'normal', chaosLevel: C
     if (G.hitStop <= 0) move()
   }
   const s = game()
-  const won = s.phase === 'victory'
-  return { won, score: s.score, time: s.time, carrots: s.carrots, bites, ended: s.phase !== 'playing', stage: s.stage, oldScore: old + (won ? Math.max(0, (240 - s.time) * 20) + s.health * 500 : 0) }
+  return { won: s.phase === 'victory', wave: s.wave, time: s.time, carrots: s.carrots, bites, ended: s.phase !== 'playing', stage: s.stage, powers, blocked, clears }
 }
 
 function think({ skill, farmer }: Bot, dodging: boolean | null) {
@@ -59,18 +59,22 @@ function think({ skill, farmer }: Bot, dodging: boolean | null) {
     const cost = Math.hypot(c.x - b.x, c.z - b.z) - skill * 0.8 * Math.min(8, Math.hypot(c.x - w.x, c.z - w.z)) - (c.gold ? 3 : 0)
     if (cost < least) { least = cost; goal = c }
   }
-  const hunting = !farmer && stage === 4 && w.state !== 'stunned'
+  const hunting = !farmer && stage === 4 && w.on && w.state !== 'stunned'
   if (hunting) goal = w
+  // Gifts are worth a detour to anyone paying attention.
+  if (G.gift && skill > 0.3 && Math.hypot(G.gift.x - b.x, G.gift.z - b.z) < 12) goal = G.gift
   const far = Math.hypot(goal.x - b.x, goal.z - b.z) || 1
   let x = (goal.x - b.x) / far
   let z = (goal.z - b.z) / far
-  if (!hunting && gap < 5.5) {
-    const fear = skill * 2.2 * (1 - gap / 5.5)
-    x += ((b.x - w.x) / gap) * fear
-    z += ((b.z - w.z) / gap) * fear
+  if (!hunting) for (const o of foes()) {
+    const near = Math.hypot(b.x - o.x, b.z - o.z) || 0.01
+    if (near >= 5.5) continue
+    const fear = skill * 2.2 * (1 - near / 5.5)
+    x += ((b.x - o.x) / near) * fear
+    z += ((b.z - o.z) / near) * fear
   }
   // Slide around scenery, and stay off the fence when chased.
-  for (const o of OBSTACLES) {
+  for (const o of field.obstacles) {
     const d = Math.hypot(o.x - b.x, o.z - b.z) - o.r - b.radius
     if (d >= 1) continue
     const nx = b.x - o.x
@@ -81,7 +85,7 @@ function think({ skill, farmer }: Bot, dodging: boolean | null) {
     z += (nz / n * 0.6 + (nx / n) * side * 0.6) * (1 - d)
   }
   const edge = Math.hypot(b.x, b.z)
-  if (edge > 10.3 && gap < 6) { x -= (b.x / edge) * 0.8; z -= (b.z / edge) * 0.8 }
+  if (edge > field.radius - 1.6 && gap < 6) { x -= (b.x / edge) * 0.8; z -= (b.z / edge) * 0.8 }
   if (w.state === 'windup') {
     dodging ??= Math.random() < skill
     if (dodging) { x = Math.cos(w.yaw); z = -Math.sin(w.yaw) }
@@ -91,8 +95,8 @@ function think({ skill, farmer }: Bot, dodging: boolean | null) {
       else if (stage < 3) input.actionBuffer = 0.1
     }
   } else dodging = null
-  if (stage === 3 && gap < 2.6 && Math.random() < skill * 0.12) input.actionBuffer = 0.1
-  if (!farmer && stage === 4 && gap < 3.8 && Math.random() < skill * 0.08) input.actionBuffer = 0.1
+  if (stage === 3 && w.on && gap < 2.6 && Math.random() < skill * 0.12) input.actionBuffer = 0.1
+  if (!farmer && stage === 4 && w.on && gap < 3.8 && Math.random() < skill * 0.08) input.actionBuffer = 0.1
   // World directions to the tilted camera's stick.
   const len = Math.hypot(x, z) || 1
   input.stick.x = ((x - z) / len) * Math.SQRT1_2
@@ -102,8 +106,10 @@ function think({ skill, farmer }: Bot, dodging: boolean | null) {
 
 function move() {
   const b = G.bunny
-  const w = G.wolf
-  for (const [a, r, other, or] of [[b, b.radius, w, WOLF_R], [w, WOLF_R, b, b.radius]] as const) {
+  const pack = G.wolves.filter((w) => w.on)
+  for (const a of [b, ...pack]) {
+    const wolf = a === b ? null : a as typeof pack[number]
+    const r = wolf ? WOLF_R : b.radius
     const was = { x: a.x, z: a.z }
     a.x += (a.vx + a.kx) * DT
     a.z += (a.vz + a.kz) * DT
@@ -111,11 +117,14 @@ function move() {
       const d = Math.hypot(a.x - ox, a.z - oz) || 0.01
       if (d < min) { a.x = ox + ((a.x - ox) / d) * min; a.z = oz + ((a.z - oz) / d) * min }
     }
-    if (!(a === w && w.state === 'vault')) for (const o of OBSTACLES) push(o.x, o.z, o.r + r)
-    if (!a.ghost && !other.ghost && w.state !== 'vault') push(other.x, other.z, r + or)
+    const flying = (w: typeof pack[number]) => w.state === 'vault' || w.state === 'defeated'
+    if (!wolf || !flying(wolf)) {
+      for (const o of field.obstacles) push(o.x, o.z, o.r + r)
+      for (const o of [b, ...pack]) if (o !== a && !a.ghost && !o.ghost && !(o !== b && flying(o as typeof pack[number]))) push(o.x, o.z, r + (o === b ? b.radius : WOLF_R))
+    }
     const d = Math.hypot(a.x, a.z)
-    if (d > 11.9 - r) { a.x *= (11.9 - r) / d; a.z *= (11.9 - r) / d }
-    if (a === w) { w.ax = (w.x - was.x) / DT; w.az = (w.z - was.z) / DT }
+    if (d > field.radius - r) { a.x *= (field.radius - r) / d; a.z *= (field.radius - r) / d }
+    if (wolf) { wolf.ax = (wolf.x - was.x) / DT; wolf.az = (wolf.z - was.z) / DT }
     a.teleport = false
   }
 }

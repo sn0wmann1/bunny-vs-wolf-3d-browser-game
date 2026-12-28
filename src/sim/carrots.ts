@@ -1,9 +1,11 @@
 import { bus } from '../game/bus'
 import { CARROTS_MAX, CARROTS_ON_FIELD } from '../game/config'
-import { isFree } from '../game/layout'
+import { field, isFree } from '../game/layout'
 import { collect } from './combat'
+import { hasPower } from './powers'
 import { chaosOn } from './chaos'
-import { G } from './state'
+import { MAGNET_RANGE } from '../game/powers'
+import { G, foes } from './state'
 
 /** Bonus carrots from cheat codes, near the bunny. */
 export function sproutExtra(n: number, range: number) {
@@ -25,12 +27,12 @@ function spawn() {
   for (let i = 0; i < 80; i++) {
     const strict = i < 50
     const a = Math.random() * Math.PI * 2
-    const r = Math.sqrt(Math.random()) * 11
+    const r = Math.sqrt(Math.random()) * (field.radius - 0.9)
     const x = Math.cos(a) * r
     const z = Math.sin(a) * r
     if (!isFree(x, z, 0.75)) continue
     if (Math.hypot(x - G.bunny.x, z - G.bunny.z) < (strict ? 4 : 2)) continue
-    if (strict && Math.hypot(x - G.wolf.x, z - G.wolf.z) < 3) continue
+    if (strict && foes().some((w) => Math.hypot(x - w.x, z - w.z) < 3)) continue
     if (G.carrots.some((c) => Math.hypot(c.x - x, c.z - z) < (strict ? 3.5 : 1.2))) continue
     G.sinceGold++
     const gold = G.sinceGold > 5 && Math.random() < 0.35
@@ -63,7 +65,8 @@ export function updateCarrots(dt: number) {
     const dz = b.z - c.z
     const d = Math.hypot(dx, dz)
     // A gentle magnet makes grabbing feel generous.
-    const magnet = b.radius + 1.25
+    const strong = hasPower('magnet')
+    const magnet = strong ? MAGNET_RANGE : b.radius + 1.25
     if (chaosOn('BETRAYAL')) {
       // On the run. Slower than any bunny, faster than is dignified.
       if (d < 5) {
@@ -72,7 +75,7 @@ export function updateCarrots(dt: number) {
         if (isFree(nx, nz, 0.5)) { c.x = nx; c.z = nz }
       }
     } else if (d < magnet) {
-      const pull = Math.min(d, 9 * (1 - d / magnet + 0.25) * dt)
+      const pull = Math.min(d, (strong ? 16 : 9) * (1 - d / magnet + 0.25) * dt)
       c.x += (dx / (d || 1)) * pull
       c.z += (dz / (d || 1)) * pull
     }

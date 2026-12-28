@@ -36,11 +36,11 @@ export const EVENTS: ChaosDef[] = [
 export const eventOf = (id: ChaosId) => EVENTS.find((x) => x.id === id)!
 
 export type ChaosLevel = 1 | 2 | 3
-export interface Difficulty { name: string; text: string; /** Seconds for the meter to fill by itself. */ fill: number; mult: number; stretch: number; atOnce: number; boss: number }
+export interface Difficulty { name: string; text: string; /** Seconds for the meter to fill by itself. */ fill: number; stretch: number; atOnce: number; boss: number }
 export const DIFFICULTY: Record<ChaosLevel, Difficulty> = {
-  1: { name: 'Mildly rude', text: 'One bad idea at a time. Winning score x1.', fill: 15, mult: 1, stretch: 1, atOnce: 1, boss: 0.06 },
-  2: { name: 'Unhinged', text: 'Bad ideas, faster. Winning score x1.5.', fill: 10, mult: 1.5, stretch: 1.1, atOnce: 1, boss: 0.1 },
-  3: { name: 'Uninstall me', text: 'Two bad ideas at once. Winning score x2.', fill: 7, mult: 2, stretch: 1.2, atOnce: 2, boss: 0.16 },
+  1: { name: 'Mildly rude', text: 'One bad idea at a time.', fill: 15, stretch: 1, atOnce: 1, boss: 0.06 },
+  2: { name: 'Unhinged', text: 'Bad ideas, faster.', fill: 10, stretch: 1.1, atOnce: 1, boss: 0.1 },
+  3: { name: 'Uninstall me', text: 'Two bad ideas at once.', fill: 7, stretch: 1.2, atOnce: 2, boss: 0.16 },
 }
 
 /** What the narrator says, and when. */
@@ -62,7 +62,7 @@ export const LINES = {
   traitor: ['Et tu, carrot?', 'Never trust a red vegetable.'],
   gullible: ['You clicked it. You actually clicked it.'],
   fake: ['Just kidding. You should see your face.', 'That was a test. You failed it.'],
-  boss: ['Oh no. They saw your score.', 'I am not involved in this.'],
+  boss: ['Oh no. They saw you having fun.', 'I am not involved in this.'],
   bossMiss: ['Missed. They are telling people it was on purpose.', 'That mouse needs cleaning.', 'Precision engineering.'],
   bossWolf: ['They just clicked the wolf. THEY CLICKED THE WOLF.'],
   bossOut: ['The developer has gone for a walk. You broke them.'],

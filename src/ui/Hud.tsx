@@ -1,4 +1,4 @@
-import { num, t } from '../game/lang'
+import { t } from '../game/lang'
 import { useRef } from 'react'
 import { GROWTH_MAX, MAX_HEALTH, STAGES, type Stage } from '../game/config'
 import { bus } from '../game/bus'
@@ -11,6 +11,7 @@ import { BunnyIcon, CarrotIcon, HeartIcon, PauseIcon, RestartIcon, SoundIcon, Wo
 import { ChaosMeter } from './Chaos'
 import { FxBar } from './FxBar'
 import { Keycaps } from './Keycaps'
+import { GiftIcon, GiftMeter, PowerPills, WaveTag } from './Powers'
 import { TouchControls } from './TouchControls'
 import { useRaf } from './useRaf'
 
@@ -46,7 +47,7 @@ function Growth() {
 
 function Threat() {
   const stage = useGame((s) => s.stage)
-  const hp = useGame((s) => s.wolfHp)
+  const pack = useGame((s) => s.pack)
   const patience = useGame((s) => s.patience)
   const chaos = useGame((s) => s.mode === 'chaos')
   const fill = useRef<HTMLDivElement>(null)
@@ -75,9 +76,9 @@ function Threat() {
     <div className="threat" ref={box}>
       <WolfIcon className="threat-face" />
       <div className="threat-body">
-        <div className="threat-top"><b>{t('Wolf')}</b><span ref={mood} /></div>
+        <div className={`threat-top ${pack.length > 1 ? 'many' : ''}`}><b>{t(pack.length > 1 ? 'Wolves' : 'Wolf')}</b><span ref={mood} /></div>
         <div className="threat-bar" aria-label={t('Wolf threat')}><div ref={fill} /></div>
-        {stage >= 3 && <div className="wolf-hp" role="progressbar" aria-label={t('Wolf health')} aria-valuenow={hp}><div style={{ transform: `scaleX(${hp / 100})` }} /></div>}
+        {(stage >= 3 || pack.length > 1) && <div className="pack">{pack.map((hp, i) => <div key={i} className={`wolf-hp ${hp > 0 ? '' : 'out'}`} role="progressbar" aria-label={t('Wolf health')} aria-valuenow={Math.round(hp * 100)}><div style={{ transform: `scaleX(${hp})` }} /></div>)}</div>}
         {chaos && <ChaosMeter />}
       </div>
     </div>
@@ -87,8 +88,6 @@ function Threat() {
 export function Hud() {
   const health = useGame((s) => s.health)
   const carrots = useGame((s) => s.carrots)
-  const score = useGame((s) => s.score)
-  const combo = useGame((s) => s.combo)
   const banner = useGame((s) => s.banner)
   const mode = useGame((s) => s.inputMode)
   const phase = useGame((s) => s.phase)
@@ -98,6 +97,7 @@ export function Hud() {
       <div className="floats" ref={(el) => { overlay.floats = el }} aria-hidden="true" />
       <div className="pin pin-wolf" ref={(el) => { overlay.wolf = el }} aria-hidden="true"><em /><WolfIcon /></div>
       <div className="pin pin-carrot" ref={(el) => { overlay.carrot = el }} aria-hidden="true"><em /><CarrotIcon /></div>
+      <div className="pin pin-gift" ref={(el) => { overlay.gift = el }} aria-hidden="true"><em /><GiftIcon /></div>
 
       <div className="hud-left">
         <div className="card me">
@@ -109,8 +109,11 @@ export function Hud() {
             <Growth />
           </div>
         </div>
-        <div className="card carrots" key={carrots} aria-label={`${t('Carrots')}: ${carrots}`}>
-          <CarrotIcon /><b>{carrots}</b>
+        <div className="food">
+          <div className="card carrots" key={carrots} aria-label={`${t('Carrots')}: ${carrots}`}>
+            <CarrotIcon /><b>{carrots}</b>
+          </div>
+          <GiftMeter />
         </div>
       </div>
 
@@ -122,7 +125,8 @@ export function Hud() {
           <SoundButton />
           <button type="button" className="round round-main" aria-label={t('Pause')} onClick={(e) => { e.currentTarget.blur(); togglePause() }}><PauseIcon /></button>
         </div>
-        <div className="score"><b>{num(score)}</b>{combo > 1 && <span key={combo}>{t('x{n} combo', { n: combo })}</span>}</div>
+        <WaveTag />
+        <PowerPills />
         <FxBar />
       </div>
 

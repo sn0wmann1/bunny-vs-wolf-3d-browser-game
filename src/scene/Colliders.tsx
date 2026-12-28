@@ -3,10 +3,10 @@ import { BallCollider, CuboidCollider, CylinderCollider, RigidBody, interactionG
 import { useEffect, useMemo, useRef } from 'react'
 import { SphereGeometry } from 'three'
 import { bus } from '../game/bus'
-import { ARENA_RADIUS, ISLAND_RADIUS } from '../game/config'
-import { APPLES, BALL, OBSTACLES } from '../game/layout'
+import { ISLAND_RADIUS, WAVES } from '../game/config'
+import { APPLES, BALL, islandScale, obstaclesAt } from '../game/layout'
 import { findEgg } from '../game/progress'
-import { game } from '../game/store'
+import { game, useGame } from '../game/store'
 import { GeoBuilder, cyl, sph } from '../lib/geo'
 import { characterMaterial } from '../lib/materials'
 
@@ -21,16 +21,18 @@ const WALLS = 40
 
 /** Ground, scenery and a ring of invisible walls just inside the fence. Toys only meet its lower part, so they can be knocked out. */
 export function StaticColliders() {
-  const half = Math.tan(Math.PI / WALLS) * (ARENA_RADIUS + 1) + 0.05
+  const wave = useGame((s) => s.wave)
+  const { arena } = WAVES[wave - 1]
+  const half = Math.tan(Math.PI / WALLS) * (arena + 1) + 0.05
   return (
-    <RigidBody type="fixed" colliders={false}>
-      <CylinderCollider args={[0.5, ISLAND_RADIUS]} position={[0, -0.5, 0]} collisionGroups={GROUND} friction={1} />
-      {OBSTACLES.map((o, i) => (
+    <RigidBody key={wave} type="fixed" colliders={false}>
+      <CylinderCollider args={[0.5, ISLAND_RADIUS * islandScale(arena)]} position={[0, -0.5, 0]} collisionGroups={GROUND} friction={1} />
+      {obstaclesAt(wave).map((o, i) => (
         <CylinderCollider key={i} args={[1.5, o.r]} position={[o.x, 1.5, o.z]} collisionGroups={SCENERY} friction={0} />
       ))}
       {Array.from({ length: WALLS }, (_, i) => {
         const a = (i / WALLS) * Math.PI * 2
-        const r = ARENA_RADIUS + 0.5
+        const r = arena + 0.5
         return [3, 0.55].map((h) => (
           <CuboidCollider key={`${h}-${i}`} args={[0.5, h, half]} position={[Math.cos(a) * r, h, Math.sin(a) * r]}
             rotation={[0, -a, 0]} collisionGroups={h === 3 ? EDGE : FENCE} friction={0} />

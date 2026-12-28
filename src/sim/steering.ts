@@ -1,5 +1,4 @@
-import { ARENA_RADIUS } from '../game/config'
-import { OBSTACLES } from '../game/layout'
+import { field } from '../game/layout'
 
 const DIRS = 28
 const LOOK = 3.2
@@ -22,7 +21,7 @@ export function steer(
     let score = dx * wishX + dz * wishZ + 0.22 * (dx * headX + dz * headZ)
     // A slight sideways preference breaks ties in front of an obstacle.
     score += 0.06 * side * (wishX * dz - wishZ * dx)
-    for (const o of OBSTACLES) {
+    for (const o of field.obstacles) {
       const rx = o.x - x
       const rz = o.z - z
       const d = Math.hypot(rx, rz)
@@ -35,7 +34,7 @@ export function steer(
     }
     const ex = x + dx * 1.4
     const ez = z + dz * 1.4
-    const over = Math.hypot(ex, ez) - (ARENA_RADIUS - radius - 0.1)
+    const over = Math.hypot(ex, ez) - (field.radius - radius - 0.1)
     if (over > 0) score -= over * 1.6
     if (score > best) { best = score; out.x = dx; out.z = dz }
   }

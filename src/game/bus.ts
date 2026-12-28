@@ -1,5 +1,6 @@
 import type { ChaosId } from './chaosData'
 import type { CodeId } from './codes'
+import type { PowerId } from './powers'
 
 /** Tiny typed event bus: the simulation emits, audio / particles / UI listen. */
 export interface Events {
@@ -13,6 +14,13 @@ export interface Events {
   slam: { x: number; z: number; radius: number }
   hitWolf: { x: number; z: number; power: number }
   bonk: { x: number; z: number }
+  /** A wolf is out of the fight; the last one of a run is `ended` instead. */
+  down: { x: number; z: number }
+  waveClear: { n: number }
+  wave: { n: number }
+  gift: { x: number; z: number }
+  power: { id: PowerId; x: number; z: number }
+  shieldPop: { x: number; z: number }
   hurt: { x: number; z: number }
   stage: { x: number; z: number; stage: number }
   windup: object
@@ -30,7 +38,7 @@ export interface Events {
   snowland: { on: boolean }
   ui: object
   dodge: object
-  ended: { won: boolean; score: number }
+  ended: { won: boolean }
   xp: { n: number; label: string }
   levelUp: object
   egg: { id: string }
@@ -55,7 +63,7 @@ export interface Events {
   annoy: { n: number }
   notice: { title: string; sub: string; tone: 'cheat' | 'locked' | 'egg' | 'award' | 'level' | 'snow' }
 }
-export type FloatKind = 'score' | 'gold' | 'hit' | 'hurt' | 'dodge' | 'heal'
+export type FloatKind = 'gold' | 'hit' | 'hurt' | 'dodge' | 'heal'
 
 type Handler<K extends keyof Events> = (e: Events[K]) => void
 const handlers = new Map<keyof Events, Set<Handler<never>>>()

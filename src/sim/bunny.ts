@@ -7,7 +7,7 @@ import { game } from '../game/store'
 import { damp, dampAngle, wrapAngle } from '../lib/math'
 import { hitWolf } from './combat'
 import { C, chaosOn, wolfRadius } from './chaos'
-import { G, dirX, dirZ } from './state'
+import { G, dirX, dirZ, foes, type Wolf } from './state'
 
 const on = (id: CodeId) => game().fx.includes(id)
 /** Moon jumps hang in the air for longer. */
@@ -30,7 +30,6 @@ export function updateGrowth(dt: number) {
 
 export function updateBunny(dt: number) {
   const b = G.bunny
-  const w = G.wolf
   const stage = game().stage
   const def = STAGES[stage]
 
@@ -89,9 +88,8 @@ export function updateBunny(dt: number) {
       accel = 60
       // Small bunnies slip through the wolf; big ones bowl it over.
       b.ghost = stage <= 2
-      if (stage >= 3 && !b.actionHit && wolfWithin(0.7) && w.state !== 'stunned') {
+      if (stage >= 3 && !b.actionHit && strike(0.7, stage === 4 ? 12 : 4, stage === 4 ? 15 : 12, 1, 'BUMP!', true)) {
         b.actionHit = true
-        hitWolf(stage === 4 ? 12 : 4, stage === 4 ? 15 : 12, 1, 'BUMP!')
         bus.emit('shake', { power: 0.4 })
       }
       if (b.t >= BUNNY.dash.duration) b.action = 'none'
@@ -102,9 +100,8 @@ export function updateBunny(dt: number) {
       if (floaty()) b.y = Math.sin(Math.min(1, b.t / k.duration) * Math.PI) * 2.2
       tx *= 0.5
       tz *= 0.5
-      if (!b.actionHit && b.t >= k.hitFrom && b.t <= k.hitTo && wolfWithin(k.reach)) {
+      if (!b.actionHit && b.t >= k.hitFrom && b.t <= k.hitTo && strike(k.reach, k.damage, 17, 1.5, 'KICK!')) {
         b.actionHit = true
-        hitWolf(k.damage, 17, 1.5, 'KICK!')
         bus.emit('shake', { power: 0.6 })
       }
       if (b.t >= k.duration) b.action = 'none'
@@ -122,8 +119,11 @@ export function updateBunny(dt: number) {
         b.actionHit = true
         bus.emit('slam', { x: b.x, z: b.z, radius: s.radius })
         bus.emit('shake', { power: 0.95 })
-        const d = Math.hypot(w.x - b.x, w.z - b.z)
-        if (d < s.radius) hitWolf(d < s.radius * 0.55 ? s.damage + 6 : s.damage, 16, 1.7, 'SLAM!')
+        for (const w of foes()) {
+          const d = Math.hypot(w.x - b.x, w.z - b.z)
+          if (d < s.radius) hitWolf(d < s.radius * 0.55 ? s.damage + 6 : s.damage, 16, 1.7, 'SLAM!', w)
+          if (game().phase !== 'playing') break
+        }
       }
       if (b.t >= s.duration) b.action = 'none'
       break
@@ -141,9 +141,8 @@ export function updateBunny(dt: number) {
   } else mend = 3
   // Just under the wolf's own threshold, so it keeps trying in vain.
   if (on('GODMODE') || on('HEAVENMODE')) b.invuln = Math.max(b.invuln, 0.1)
-  if (on('MEGABUNNY') && w.state !== 'stunned' && wolfWithin(0.55)) {
+  if (on('MEGABUNNY') && strike(0.55, 12, 18, 1.4, 'SQUASH!', true)) {
     b.invuln = Math.max(b.invuln, 0.3)
-    hitWolf(12, 18, 1.4, 'SQUASH!')
     bus.emit('shake', { power: 0.6 })
   }
   // hitWolf may have ended the run.
@@ -166,10 +165,13 @@ export function updateBunny(dt: number) {
   }
 }
 
-function wolfWithin(reach: number): boolean {
+/** Hits every wolf within reach. True if anyone felt it. */
+function strike(reach: number, damage: number, knock: number, stun: number, label: string, awake = false): boolean {
   const b = G.bunny
-  const w = G.wolf
-  return Math.hypot(w.x - b.x, w.z - b.z) < b.radius + wolfRadius() + reach
+  const near = (w: Wolf) => Math.hypot(w.x - b.x, w.z - b.z) < b.radius + wolfRadius() + reach
+  const hit = foes().filter((w) => near(w) && !(awake && w.state === 'stunned'))
+  for (const w of hit) if (game().phase === 'playing') hitWolf(damage, knock, stun, label, w)
+  return hit.length > 0
 }
 
 function startDash() {
@@ -202,7 +204,7 @@ function startAction() {
     // Forgiving aim: turn to a nearby wolf that is roughly ahead or beside us.
     const d = Math.hypot(w.x - b.x, w.z - b.z)
     const to = Math.atan2(w.x - b.x, w.z - b.z)
-    if (d < 4.5 && Math.abs(wrapAngle(to - b.yaw)) < 2.6) { b.dx = dirX(to); b.dz = dirZ(to) }
+    if (w.on && d < 4.5 && Math.abs(wrapAngle(to - b.yaw)) < 2.6) { b.dx = dirX(to); b.dz = dirZ(to) }
     b.invuln = Math.max(b.invuln, 0.3)
     bus.emit('kick', b)
   } else {

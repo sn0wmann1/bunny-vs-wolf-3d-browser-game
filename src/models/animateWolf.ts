@@ -1,15 +1,20 @@
 import * as THREE from 'three'
 import { game } from '../game/store'
 import { clamp, damp, wrapAngle } from '../lib/math'
-import { G } from '../sim/state'
+import { G, type Wolf } from '../sim/state'
 import type { WolfRig } from './wolf'
 
-const s = { run: 0, jaw: 0.1, crouch: 0, tail: 0, lean: 0, prevYaw: 0, stun: 0, alert: 0, brow: 0, look: 0, tilt: 0 }
+const fresh = () => ({ run: 0, jaw: 0.1, crouch: 0, tail: 0, lean: 0, prevYaw: 0, stun: 0, alert: 0, brow: 0, look: 0, tilt: 0 })
 const WHITE = new THREE.Color('#ffffff')
 const RED = new THREE.Color('#ff3b2f')
 
-export function animateWolf(rig: WolfRig, dt: number) {
-  const w = G.wolf
+/** Each wolf of the pack keeps its own easing between frames. */
+export function wolfAnimator(rig: WolfRig, w: Wolf) {
+  const s = fresh()
+  return (dt: number) => animate(rig, w, s, dt)
+}
+
+function animate(rig: WolfRig, w: Wolf, s: ReturnType<typeof fresh>, dt: number) {
   const b = G.bunny
   const { phase, stage } = game()
   const t = G.time

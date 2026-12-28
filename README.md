@@ -2,7 +2,9 @@
 
 **[Play it now](https://bunny-vs-wolf.vercel.app)** in a desktop or mobile browser.
 
-A 2.5D tabletop survival arcade game. Eat carrots, grow from Tiny Bunny to Bunny Boss, flatten the wolf.
+A 2.5D tabletop survival arcade game. Eat carrots, grow from Tiny Bunny to Bunny Boss, flatten the wolves.
+
+**This is a test version.** Scores and leaderboards are switched off.
 
 ```bash
 npm install
@@ -21,14 +23,22 @@ npm run build     # type-check and production build
 
 The controls on screen switch automatically with whichever input was used last.
 
-## Levels, codes and records
+## Waves and gifts
+
+Normal Mode has three waves, with one, two and then three wolves. The island grows before each new wave. Every six
+carrots, and at the start of each wave, a gift bubble appears: bunny friends, a shield, a carrot magnet or a deep freeze.
+
+- Waves are data in `src/game/config.ts`, their rules in `src/sim/waves.ts`. New scenery is `OUTER` in `src/game/layout.ts`.
+- Super powers are data in `src/game/powers.ts`, their rules in `src/sim/powers.ts`. They are not cheats: runs still earn XP.
+
+## Levels and codes
 
 Runs earn XP from carrots, survival, escapes, wins, daily challenges, achievements and secrets. Each of
 the 20 levels opens one cheat code in the Bunny Handbook, reached from the menu or the pause screen.
 Use a code by typing its name, tapping its card, or with the on-screen letters.
 
-- A run that uses a code is marked **Assisted**: it earns no run XP and is never ranked.
-- The profile, awards and this device's leaderboard are saved in the browser. No account is needed.
+- A run that uses a code is marked **Assisted**: it earns no run XP.
+- The profile and awards are saved in the browser. No account is needed.
 - Codes live in `src/game/codes.ts`, their rules in `cheats.ts`, XP values and limits in `progress.ts`.
 - Skins and hats are looks only. Skins are data in `src/game/skins.ts`; outfits beyond paint are in
   `src/scene/skins.ts`. A few are free; levels, achievements and secrets unlock the rest.
@@ -43,49 +53,27 @@ There are also secrets. They are not listed here.
 ## Chaos Mode
 
 The same game, sabotaged. A meter fills, something goes wrong, repeat: 15 different events, a rare boss
-and a narrator who is not on your side. Three difficulties change the pace and the score multiplier.
+and a narrator who is not on your side. Three difficulties change the pace. It keeps to one wolf and the first island.
 
-- Chaos runs have their own best score, rankings, wins and achievements, and never touch Normal Mode's.
+- Chaos runs have their own wins and achievements, and never touch Normal Mode's.
   Some achievements unlock headgear, worn from the profile page.
 - **Calm effects** (Chaos menu or Settings) removes the camera spin and screen glitches and softens shaking.
   It starts switched on for people whose device asks for reduced motion.
 - Events, difficulties and narrator lines are data in `src/game/chaosData.ts`; the rules are in `src/sim/chaos.ts`.
 
-## Scoring: Season 2
+## Scores
 
-Any win beats any loss, and fast, clean wins score highest. The rules are in `src/game/scoring.ts`.
-
-| Part | Points |
-|---|---|
-| Growing | 60 per growth point, times a combo of up to 3. Stops at Bunny Boss. At most 3,500 |
-| Dodge, bonk | 40 each for the first 15, 120 each for the first 6 |
-| Win | 5,000 |
-| Speed | 40 for every second under three minutes |
-| Bites taken | 1,500 for none, 1,000 for one, 500 for two |
-| Chaos, winners only | 50 per event (first 10), 1,000 for the boss, then the whole score times the difficulty |
-
-A Bunny Boss gets no points from carrots and can win back only two hearts. After a minute as Boss the wolf gets faster
-every 15 seconds. Runs of over ten minutes are just for fun.
-
-## Leaderboards
-
-- **Season 2** is kept on this device. It stays off the global board until a server can check every run:
-  see [docs/anti-cheat.md](docs/anti-cheat.md).
-- **Season 1** has ended. Its scores, online and on the device, can still be viewed and are never changed by the game.
-
-The Season 1 board is optional. It needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the *anon* or *publishable*
-key) in `.env.local` or the host's settings, and a [Supabase](https://supabase.com) project with
-`supabase/migrations/20261227000000_leaderboard.sql`. Without them the game shows this device's boards only.
-
-Never use a service-role or secret key: everything named `VITE_…` ends up in the public JavaScript.
+There are none for now. Scores saved by older versions are deleted from the browser when this version starts, and the game
+contacts no server. Notes for bringing leaderboards back safely are in [docs/anti-cheat.md](docs/anti-cheat.md). The SQL of
+the old board stays in `supabase/migrations`.
 
 ## Tests
 
 ```bash
 npm run typecheck
-npm test                 # scoring, rules, bots, saves, translations, and the SQL on an in-memory Postgres
+npm test                 # rules, waves, bots, saves, translations, and the SQL on an in-memory Postgres
 npx playwright install chromium
-npm run test:browser     # the real game in a browser: scores, boards, screen sizes, offline play
+npm run test:browser     # the real game in a browser: waves, screen sizes, offline play
 ```
 
 GitHub runs all of it on every push. No test contacts a real database. The bots in `tests/unit/bots.ts` play the real rules
@@ -107,11 +95,10 @@ from the menu, never in the middle of a run.
 offline from the first launch. The app does not update itself from the website: publish a new version for each release.
 
 1. Install Node 24 or newer, Java 21 and the Android SDK (or Android Studio).
-2. For the Season 1 leaderboard, put the two `VITE_SUPABASE_…` settings in `.env.android.local`.
-3. Create `android/keystore.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword` for your
-   upload key. Git ignores both files and the key. Never commit them.
-4. Raise `versionCode` and `versionName` in `android/app/build.gradle`.
-5. `npm run android`, then `cd android && ./gradlew bundleRelease`. Upload
+2. Create `android/keystore.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword` for your
+   upload key. Git ignores the file and the key. Never commit them.
+3. Raise `versionCode` and `versionName` in `android/app/build.gradle`.
+4. `npm run android`, then `cd android && ./gradlew bundleRelease`. Upload
    `android/app/build/outputs/bundle/release/app-release.aab` to the Play Console.
 
 The store texts, pictures and form answers are in `store/`. The privacy policy is `public/privacy.html`.
@@ -128,7 +115,7 @@ The store texts, pictures and form answers are in `store/`. The privacy policy i
 - `tests`: rules and bots (`unit`), the real game (`browser`)
 
 Balance lives in `src/game/config.ts`. Obstacles live in `src/game/layout.ts`; colliders, wolf
-steering, carrot spawning and visuals all read from that one list.
+steering, carrot spawning and visuals all read from it. `field` there is the ground in play right now.
 
 Quality adapts to the device. Force it with `?quality=high`, `medium` or `low`.
 

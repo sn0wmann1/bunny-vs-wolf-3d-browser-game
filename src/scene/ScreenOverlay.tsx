@@ -7,8 +7,8 @@ import { G } from '../sim/state'
 import { drawn } from './Characters'
 
 /** DOM nodes owned by the HUD that this component positions every frame. */
-export const overlay: { floats: HTMLElement | null; wolf: HTMLElement | null; carrot: HTMLElement | null } = {
-  floats: null, wolf: null, carrot: null,
+export const overlay: { floats: HTMLElement | null; wolf: HTMLElement | null; carrot: HTMLElement | null; gift: HTMLElement | null } = {
+  floats: null, wolf: null, carrot: null, gift: null,
 }
 
 const v = new THREE.Vector3()
@@ -47,7 +47,8 @@ export function ScreenOverlay() {
       el.style.transform = `translate(${size.width / 2 + Math.cos(a) * k}px, ${size.height / 2 + Math.sin(a) * k}px)`
       el.style.setProperty('--a', `${a}rad`)
     }
-    pin(overlay.wolf, drawn.wolf.x, drawn.wolf.z, true)
+    pin(overlay.wolf, drawn.wolf.x, drawn.wolf.z, G.wolf.on)
+    pin(overlay.gift, G.gift?.x ?? 0, G.gift?.z ?? 0, !!G.gift)
     // Point at the closest carrot only when none is in view.
     let best: { x: number; z: number } | null = null
     let bd = Infinity

@@ -1,9 +1,10 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { OBSTACLES, outline, scatter, type Obstacle } from '../game/layout'
+import { FENCE_R, OBSTACLES, OUTER, islandScale, outline, scatter, type Obstacle } from '../game/layout'
 import { GeoBuilder, cap, cone, cyl, rbox, rock, sph, torus } from '../lib/geo'
-import { rng } from '../lib/math'
+import { WAVES } from '../game/config'
+import { rng, smooth } from '../lib/math'
 import { SNOW_GLSL, sceneryMaterial, snow } from '../lib/materials'
 import { G } from '../sim/state'
 
@@ -112,7 +113,6 @@ const MAKERS: Partial<Record<Obstacle['kind'], () => GeoBuilder>> = {
   stump, rock: rocks, pine, log, pond: pondEdge, mushroom: () => mushroom(),
 }
 
-const FENCE_R = 12.55
 /** Path openings in the fence, dressed with bushes instead. */
 const GATES = [Math.atan2(12, 5.2), Math.atan2(-12, -5.6)]
 
@@ -123,7 +123,26 @@ function buildScenery(dense: boolean) {
     const g = o.kind === 'tree' ? tree(trees++ ? 2 : 0) : MAKERS[o.kind]?.()
     if (g) b.addGroup(g, [o.x, 0, o.z], o.rot, o.s)
   }
+  for (const p of scatter(dense ? 10 : 6, 90, 3, 11.4, 0.8)) b.addGroup(mushroom(p.k > 0.5 ? '#e8453c' : '#ffb03a', '#ffb58a'), [p.x, 0, p.z], p.k * 6, 0.2 + p.k * 0.12)
+  flowers(b, scatter(dense ? 90 : 45, 42, 3.8, 13.4, 0.35))
+  return b.build()
+}
 
+/** What comes up with a wave: its scenery, and flowers to fill the new ground. */
+function buildRing(wave: number, dense: boolean) {
+  const b = new GeoBuilder()
+  for (const o of OUTER) {
+    const g = o.wave !== wave ? null : o.kind === 'tree' ? tree(o.rot > 2 ? 1 : 2) : MAKERS[o.kind]?.()
+    if (g) b.addGroup(g, [o.x, 0, o.z], o.rot, o.s)
+  }
+  const { arena } = WAVES[wave - 1]
+  flowers(b, scatter(dense ? 60 : 28, 42 + wave, WAVES[wave - 2].arena + 0.8, arena, 0.35, islandScale(arena)))
+  return b.build()
+}
+
+/** The fence and what grows behind it. Drawn as one ring that widens with the island. */
+function buildRim() {
+  const b = new GeoBuilder()
   const POSTS = 40
   for (let i = 0; i < POSTS; i++) {
     const a = (i / POSTS) * Math.PI * 2
@@ -158,10 +177,12 @@ function buildScenery(dense: boolean) {
     else if (pick < 0.78) b.addGroup(rocks(), [x, 0, z], rand() * 6, 0.35 + rand() * 0.2)
     else if (pick < 0.9) b.addGroup(mushroom(rand() > 0.5 ? '#e8453c' : '#8c6be8', rand() > 0.5 ? '#ff7d5e' : '#c3adff'), [x, 0, z], rand() * 6, 0.45 + rand() * 0.25)
   }
-  for (const p of scatter(dense ? 10 : 6, 90, 3, 11.4, 0.8)) b.addGroup(mushroom(p.k > 0.5 ? '#e8453c' : '#ffb03a', '#ffb58a'), [p.x, 0, p.z], p.k * 6, 0.2 + p.k * 0.12)
+  return b.build()
+}
 
+function flowers(b: GeoBuilder, spots: ReturnType<typeof scatter>) {
   const petals = ['#ffffff', '#ffd23f', '#ff7eb0', '#b28dff', '#ff8f5a']
-  for (const p of scatter(dense ? 90 : 45, 42, 3.8, 13.4, 0.35)) {
+  for (const p of spots) {
     const c = petals[Math.floor(p.k * petals.length)]
     const s = 0.75 + ((p.k * 7) % 1) * 0.5
     b.add(cyl(0.014, 0.018, 0.3 * s, 5), '#3f8f3a', { p: [p.x, 0.15 * s, p.z], sway: 0.4 })
@@ -171,7 +192,6 @@ function buildScenery(dense: boolean) {
     }
     b.add(sph(0.045 * s, 7, 5), c === '#ffd23f' ? '#e88a2a' : '#ffc928', { p: [p.x, 0.33 * s, p.z], sway: 0.6 })
   }
-  return b.build()
 }
 
 const waterShader = {
@@ -209,6 +229,8 @@ function Pond() {
   )
 }
 
+const CLOUDS = [[-17, -4, 1.25], [-9, -16, 1.5], [6, -18, 1.1]] as const
+
 /** Cotton-wool clouds, kept behind the island so they never block play. */
 function Clouds() {
   const ref = useRef<THREE.Group>(null)
@@ -221,11 +243,12 @@ function Clouds() {
   }, [])
   const mat = useMemo(() => sceneryMaterial({ roughness: 1 }), [])
   useFrame(() => {
-    ref.current?.children.forEach((c, i) => { c.position.y = [4.5, 6, 3.2][i] + Math.sin(G.time * 0.5 + i * 2) * 0.3 })
+    const k = islandScale(G.edge)
+    ref.current?.children.forEach((c, i) => { c.position.x = CLOUDS[i][0] * k; c.position.z = CLOUDS[i][1] * k; c.position.y = [4.5, 6, 3.2][i] + Math.sin(G.time * 0.5 + i * 2) * 0.3 })
   })
   return (
     <group ref={ref}>
-      {([[-17, -4, 1.25], [-9, -16, 1.5], [6, -18, 1.1]] as const).map(([x, z, s], i) => (
+      {CLOUDS.map(([x, z, s], i) => (
         <mesh key={i} geometry={geo} material={mat} position={[x, 5, z]} rotation-y={Math.PI / 4} scale={s} castShadow />
       ))}
     </group>
@@ -271,10 +294,27 @@ function Butterflies() {
 
 export function Decor({ dense }: { dense: boolean }) {
   const geo = useMemo(() => buildScenery(dense), [dense])
+  const rim = useMemo(buildRim, [])
+  const rings = useMemo(() => WAVES.slice(1).map((_, i) => buildRing(i + 2, dense)), [dense])
   const mat = useMemo(() => sceneryMaterial(), [])
+  const edge = useRef<THREE.Mesh>(null)
+  const grown = useRef<THREE.Group>(null)
+  useFrame(() => {
+    const k = islandScale(G.edge)
+    edge.current!.scale.set(k, 1 + (k - 1) * 0.6, k)
+    // New scenery springs up once the ground is there.
+    grown.current!.children.forEach((m, i) => {
+      const from = WAVES[i].arena
+      const p = smooth(((G.edge - from) / (WAVES[i + 1].arena - from) - 0.45) / 0.55)
+      m.visible = p > 0
+      m.scale.y = Math.max(0.001, p + Math.sin(p * Math.PI) * 0.25)
+    })
+  })
   return (
     <group>
       <mesh geometry={geo} material={mat} castShadow receiveShadow />
+      <mesh ref={edge} geometry={rim} material={mat} castShadow receiveShadow />
+      <group ref={grown}>{rings.map((g, i) => <mesh key={i} geometry={g} material={mat} visible={false} castShadow receiveShadow />)}</group>
       <Pond />
       <Clouds />
       <Butterflies />

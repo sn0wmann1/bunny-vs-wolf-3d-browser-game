@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { MAX_LEVEL, type CodeId } from './codes'
 import { HATS, type HatId } from './hats'
 import { SKINS, owns, skinOf } from './skins'
-import { BEST_KEYS, read, save } from './store'
+import { read, save } from './store'
 
 /** Everything that outlives a run. Saved in this browser only. */
 export interface Profile {
@@ -15,10 +15,6 @@ export interface Profile {
   carrots: number
   wins: number
   runs: number
-  /** Season 1 records, kept exactly as they were earned. Season 2's are `best2` and `chaosBest2`. */
-  best: number
-  best2: number
-  chaosBest2: number
   bestStage: number
   bestTime: number
   eggs: string[]
@@ -28,7 +24,6 @@ export interface Profile {
   /** Chaos Mode keeps its own books. */
   chaosRuns: number
   chaosWins: number
-  chaosBest: number
   /** Different kinds of trouble met so far. */
   trouble: string[]
   hat: HatId | null
@@ -80,10 +75,9 @@ function load(): Profile {
     nick: (typeof p.nick === 'string' && cleanNick(p.nick).trim()) || `Bunny ${1000 + Math.floor(Math.random() * 9000)}`,
     xp, pace: 2, shown: Math.min(num(p.shown, 1) || 1, levelFor(xp)),
     carrots: num(p.carrots), wins: num(p.wins), runs: num(p.runs),
-    best: num(p.best, num(Number(read('bvw.best')))), bestStage: num(p.bestStage, 1) || 1, bestTime: num(p.bestTime),
-    best2: num(p.best2, num(Number(read(BEST_KEYS.best)))), chaosBest2: num(p.chaosBest2, num(Number(read(BEST_KEYS.chaosBest)))),
+    bestStage: num(p.bestStage, 1) || 1, bestTime: num(p.bestTime),
     eggs: list(p.eggs), awards: list(p.awards), used: list<CodeId>(p.used),
-    chaosRuns: num(p.chaosRuns), chaosWins: num(p.chaosWins), chaosBest: num(p.chaosBest), trouble: list(p.trouble), annoyed: num(p.annoyed),
+    chaosRuns: num(p.chaosRuns), chaosWins: num(p.chaosWins), trouble: list(p.trouble), annoyed: num(p.annoyed),
     hat: HATS.find((h) => h.id === p.hat && list(p.awards).includes(h.award))?.id ?? null,
     skin: skin('bunny', p.skin), wolfSkin: skin('wolf', p.wolfSkin),
     daily: p.daily?.date === dayOf() ? { date: p.daily.date, done: list(p.daily.done) } : { date: dayOf(), done: [] },

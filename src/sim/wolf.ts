@@ -1,31 +1,47 @@
 import { bus } from '../game/bus'
 import type { CodeId } from '../game/codes'
-import { FURY, STAGES, WOLF } from '../game/config'
-import { OBSTACLES, isFree } from '../game/layout'
+import { STAGES, WOLF } from '../game/config'
+import { field, isFree } from '../game/layout'
 import { game } from '../game/store'
 import { damp, turnToward, wrapAngle } from '../lib/math'
-import { hitWolf, hurtBunny, score, setWolf } from './combat'
+import { hitWolf, hurtBunny, setWolf, shout } from './combat'
+import { hasPower } from './powers'
 import { C, chaosOn, wolfRadius } from './chaos'
-import { G, dirX, dirZ } from './state'
+import { G, dirX, dirZ, foes } from './state'
 import { steer } from './steering'
+import { focus, fury, tumble } from './waves'
 
 const heading = { x: 0, z: 1 }
 
 const on = (id: CodeId) => game().fx.includes(id)
 let starT = 0
 
-/** Cheat codes that act on the wolf wrap its normal thinking. */
-export function updateWolf(dt: number) {
+/** Moves every wolf in play, then decides which one to follow. */
+export function updatePack(dt: number) {
+  const was = G.wolf
+  if (!on('COSMICBUNNY')) starT = 0.8
+  else if (foes().length && (starT -= dt) <= 0) {
+    starT = 2.4
+    bus.emit('star', { x: was.x, z: was.z })
+    hitWolf(5, 6, 0.7, 'STAR!')
+    if (game().phase !== 'playing') return
+  }
+  for (const w of G.wolves) {
+    if (!w.on) continue
+    G.wolf = w
+    if (w.state === 'defeated') tumble(dt)
+    else updateWolf(dt)
+    if (game().phase !== 'playing') return
+  }
+  focus(was)
+}
+
+export const frozen = () => on('FROZENWORLD') || hasPower('frost')
+
+/** Cheat codes and powers that act on a wolf wrap its normal thinking. */
+function updateWolf(dt: number) {
   const w = G.wolf
-  if (on('COSMICBUNNY')) {
-    if ((starT -= dt) <= 0) {
-      starT = 2.4
-      bus.emit('star', { x: w.x, z: w.z })
-      hitWolf(5, 6, 0.7, 'STAR!')
-      if (game().phase !== 'playing') return
-    }
-  } else starT = 0.8
-  if (on('FROZENWORLD')) {
+  if (frozen()) {
     w.vx = w.vz = w.kx = w.kz = w.speed = 0
     w.hitT += dt
     return
@@ -61,9 +77,6 @@ export function updateWolf(dt: number) {
   w.vz *= 0.45
 }
 
-/** A Bunny Boss who will not finish the fight meets an ever faster wolf. */
-export const fury = () => (G.bossTime < FURY.after ? 1 : Math.min(FURY.max, 1 + FURY.step * (1 + Math.floor((G.bossTime - FURY.after) / FURY.every))))
-
 function think(dt: number) {
   const w = G.wolf
   const b = G.bunny
@@ -94,13 +107,18 @@ function think(dt: number) {
       updateSprint(dt, dist)
       // Lead the target a little so running in a straight line is not free.
       const lead = Math.min(0.55, dist * 0.06)
-      const gx = dx + b.vx * lead
-      const gz = dz + b.vz * lead
+      // From a distance a pack fans out, so it closes in from several sides.
+      const pack = foes()
+      const fan = pack.length > 1 && dist > 4 ? (pack.indexOf(w) - (pack.length - 1) / 2) * 0.7 : 0
+      const gx = dx + b.vx * lead - dz * fan
+      const gz = dz + b.vz * lead + dx * fan
       if (tryVault(dt, dx, dz, dist)) break
       run(gx, gz, def.wolfSpeed * fury() * (w.sprint > 0 ? 1.28 : 1), dist, dt)
       const reach = b.radius + wolfRadius() + WOLF.attackReach
       const aligned = Math.abs(wrapAngle(toBunny - w.yaw)) < 0.6
       if (dist < reach && aligned && w.attackCd <= 0 && b.invuln <= 0.15) {
+        // One pounce at a time, so there is always a way out.
+        for (const o of pack) if (o !== w) o.attackCd = Math.max(o.attackCd, def.wolfWindup + 0.95)
         w.windupTime = def.wolfWindup
         setWolf('windup', def.wolfWindup)
         bus.emit('windup', {})
@@ -143,10 +161,11 @@ function think(dt: number) {
       w.minDist = Math.min(w.minDist, dist)
       if (dist < b.radius + wolfRadius() + 0.32 && b.invuln <= 0) {
         w.didHit = true
-        hurtBunny()
+        const bitten = hurtBunny()
         if (game().phase !== 'playing') return
         w.attackCd = 1.6
-        setWolf('gloat', 1.05)
+        if (bitten) setWolf('gloat', 1.05)
+        else { w.kx = -w.dirX * 9; w.kz = -w.dirZ * 9; w.hitT = 0; setWolf('stunned', 1.5) }
         break
       }
       // Stopped dead mid-leap by scenery: bonk!
@@ -155,13 +174,13 @@ function think(dt: number) {
         w.kz = -w.dirZ * 5
         w.hitT = 0
         setWolf('stunned', 1.7)
-        score({ bonks: G.tally.bonks + 1 }, w.x, w.z, 'BONK!', 'hit', 2.4)
+        shout(w.x, w.z, 'BONK!', 'hit', 2.4)
         bus.emit('bonk', { x: w.x, z: w.z })
         bus.emit('shake', { power: 0.3 })
         break
       }
       if (w.t >= w.dur) {
-        if (w.minDist < b.radius + wolfRadius() + 1.3) { score({ dodges: G.tally.dodges + 1 }, b.x, b.z, 'DODGE', 'dodge', 1.8); bus.emit('dodge', {}) }
+        if (w.minDist < b.radius + wolfRadius() + 1.3) { shout(b.x, b.z, 'DODGE', 'dodge', 1.8); bus.emit('dodge', {}) }
         w.attackCd = 1.1
         setWolf('recover', WOLF.recover)
       }
@@ -222,7 +241,7 @@ const VAULT_TIME = 0.72
  */
 function tryVault(dt: number, dx: number, dz: number, dist: number): boolean {
   const w = G.wolf
-  const o = OBSTACLES.find((q) => {
+  const o = field.obstacles.find((q) => {
     if (q.kind === 'tree' || q.kind === 'pine') return false
     const along = ((q.x - w.x) * dx + (q.z - w.z) * dz) / dist
     const across = Math.abs((q.x - w.x) * dz - (q.z - w.z) * dx) / dist

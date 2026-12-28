@@ -9,14 +9,15 @@ import { damp } from '../lib/math'
 import type { BunnyRig } from '../models/bunny'
 import type { WolfRig } from '../models/wolf'
 import { G } from '../sim/state'
+import { frozen } from '../sim/wolf'
 import { tailor } from './skins'
 
 const tint = new THREE.Color()
 
 /** Everything cheat codes change about how the two characters look. */
-export function costumes(bunny: BunnyRig, wolf: WolfRig) {
+export function costumes(bunny: BunnyRig, wolves: WolfRig[]) {
   const cloth = characterMaterial().mat
-  const wear = tailor(bunny, wolf, cloth)
+  const wear = tailor(bunny, wolves, cloth)
   const gold = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffcf4a', emissiveIntensity: 0.6, roughness: 0.4 })
   const add = (parent: THREE.Object3D, b: GeoBuilder, mat: THREE.Material) => {
     const m = new THREE.Mesh(b.build(), mat)
@@ -34,11 +35,11 @@ export function costumes(bunny: BunnyRig, wolf: WolfRig) {
     return m
   })
   const D = '#2b2540'
-  const hat = add(wolf.head, new GeoBuilder()
+  const disguises = wolves.map((wolf) => add(wolf.head, new GeoBuilder()
     .add(cyl(0.5, 0.5, 0.06, 26), D, { p: [0, 0.62, 0] }).add(cyl(0.31, 0.33, 0.55, 24), D, { p: [0, 0.9, 0], top: '#463d66' })
     .add(cyl(0.34, 0.345, 0.12, 24), '#e8453c', { p: [0, 0.72, 0] })
     .add(cap(0.07, 0.24, 10), D, { p: [0.17, -0.02, 0.86], r: [0, 0, 1.15] }).add(cap(0.07, 0.24, 10), D, { p: [-0.17, -0.02, 0.86], r: [0, 0, -1.15] })
-    .add(torus(0.14, 0.025, Math.PI * 2, 20), '#ffc93c', { p: [0.17, 0.24, 0.5] }), cloth)
+    .add(torus(0.14, 0.025, Math.PI * 2, 20), '#ffc93c', { p: [0.17, 0.24, 0.5] }), cloth))
 
   const H = (b: GeoBuilder) => add(bunny.head, b, cloth)
   const hats: Record<HatId, THREE.Mesh> = {
@@ -83,7 +84,7 @@ export function costumes(bunny: BunnyRig, wolf: WolfRig) {
     s.headB = damp(s.headB, on('GIANTMODE') ? 1.85 : 1, 8, dt)
     s.headW = damp(s.headW, on('GIANTMODE') ? 1.8 : 1, 8, dt)
     bunny.head.scale.setScalar(s.headB)
-    wolf.head.scale.setScalar(s.headW)
+    for (const w of wolves) w.head.scale.setScalar(s.headW)
 
     halo.visible = on('HEAVENMODE')
     halo.position.y = Math.sin(t * 3) * 0.04
@@ -91,14 +92,14 @@ export function costumes(bunny: BunnyRig, wolf: WolfRig) {
       w.visible = on('HEAVENMODE')
       w.rotation.y = (i ? -1 : 1) * (0.35 + Math.sin(t * 13) * 0.55)
     })
-    hat.visible = on('SECRETWOLF')
+    for (const h of disguises) h.visible = on('SECRETWOLF')
     const worn = profile().hat
     for (const id in hats) hats[id as HatId].visible = id === worn
     // One thing on the head at a time.
     const hatted = !!worn && worn !== 'shades'
     if (hatted) bunny.band.visible = bunny.crown.visible = false
-    if (wear('bunny', profile().skin, hatted)) bunny.band.visible = false
-    wear('wolf', profile().wolfSkin, on('SECRETWOLF'))
+    if (wear(0, profile().skin, hatted)) bunny.band.visible = false
+    wolves.forEach((_, i) => wear(i + 1, profile().wolfSkin, on('SECRETWOLF')))
 
     s.alpha = damp(s.alpha, G.vanish > 0 ? 0.06 : on('SHADOWBUNNY') ? 0.32 : 1, 7, dt)
     const see = s.alpha < 0.99
@@ -117,6 +118,6 @@ export function costumes(bunny: BunnyRig, wolf: WolfRig) {
       else if (on('COSMICBUNNY')) { tint.set('#a08cff'); glow(bunny.uniforms, 0.2 + pulse * 0.2) }
       else if (on('SHADOWBUNNY')) { tint.set('#4b3f73'); glow(bunny.uniforms, 0.6) }
     }
-    if (on('FROZENWORLD')) { tint.set('#a9e4ff'); glow(wolf.uniforms, 0.55) }
+    if (frozen()) { tint.set('#a9e4ff'); for (const w of wolves) glow(w.uniforms, 0.55) }
   }
 }
