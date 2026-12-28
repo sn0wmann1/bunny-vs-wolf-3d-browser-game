@@ -131,7 +131,8 @@ for (const [name, device] of Object.entries(SCREENS)) for (const lang of ['en', 
       })
       await expect(page.locator('.ranks li')).toHaveCount(3)
       for (const what of ['.book', '.book nav button:last-child', '.ranks li', '.ranks strong']) await inside(what)
-      expect(await page.locator('.book, .ranks li, .book nav button').evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className + e.textContent))).toEqual([])
+      // Polled, because the page slides in from the side.
+      await expect.poll(() => page.locator('.book, .ranks li, .book nav button').evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className + e.textContent))).toEqual([])
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/best-${name}-${lang}.png` })
       await page.evaluate(() => { localStorage.removeItem('bvw.top'); window.rules.page(null) })
       await page.evaluate(() => { window.rules.start(); window.rules.next() })
