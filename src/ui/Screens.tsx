@@ -14,6 +14,8 @@ import { Btn, click } from './Btn'
 import { Intro, begin } from './Intro'
 import { Handbook, PAGES, XpBar, openPage } from './Handbook'
 import { SoundButton } from './Hud'
+import { Social } from './Social'
+import { shouldAsk } from '../game/social'
 import { GiftIcon } from './Powers'
 import { GIFT_EVERY } from '../game/powers'
 import { ChaosMenu } from './Chaos'
@@ -81,6 +83,7 @@ function Start() {
         <nav className="tiles" aria-label={t('Bunny handbook')}>
           {PAGES.filter((p) => p.id !== 'settings').map((p) => <button type="button" key={p.id} aria-label={t(p.title)} onClick={() => openPage(p.id)}>{TABS[p.id]}<span>{p.id === 'profile' ? t('Level {n}', { n: lvl }) : t(p.label)}</span></button>)}
         </nav>
+        <Social />
         <p className="best">
           {seenIntro() && <button type="button" onClick={() => openPage('profile')}>{t('Hi, {name}!', { name: nick })}</button>}
           <span className="test-note">{t('Test version: no scores')}</span>
@@ -109,7 +112,7 @@ function Tutorial() {
     },
     {
       art: <><BunnyIcon /><BunnyIcon /><GiftIcon /></>, title: 'Waves and gifts',
-      text: 'Each wave brings *one more wolf* and a *bigger island*. Every {g} carrots a *gift bubble* appears: bunny friends, a shield, a carrot magnet or a deep freeze.',
+      text: 'Each wave you start *tiny again*, with *one more wolf* and a *bigger island*. Every {g} carrots a *gift bubble* appears: bunny friends, a shield, a carrot magnet or a deep freeze.',
     },
   ]
   const last = i === cards.length - 1
@@ -178,15 +181,17 @@ function Ending({ win }: { win: boolean }) {
   const wave = useGame((s) => s.wave)
   useEffect(() => { const id = setTimeout(() => setShow(true), win ? 3300 : 1700); return () => clearTimeout(id) }, [win])
   if (!show) return null
+  const ask = shouldAsk()
   const tip = wave > 1 ? 'Grab the gift bubbles. Bunny friends keep wolves busy.' : stage === 1 ? 'Circle the stump. The wolf turns wide.'
     : stage === 2 ? 'Dash straight through a pounce, not away from it.'
       : 'Hit the wolf while it catches its breath.'
   return (
     <div className={`screen ending ${win ? 'win' : 'lose'}`}>
-      <div className="panel" role="dialog" aria-label={t(win ? 'Victory' : 'Game over')}>
+      <div className={`panel ${ask ? 'asks' : ''}`} role="dialog" aria-label={t(win ? 'Victory' : 'Game over')}>
         <h2>{t(win ? (angel ? 'Snow angel!' : 'Bunny wins!') : chaos ? 'Chaos wins!' : 'Caught!')}</h2>
         <p>{t(win ? (angel ? 'The wolf makes a rather lovely one.' : chaos ? 'A real one this time. We checked.' : 'The whole pack has reconsidered its diet.') : chaos ? 'Technically, none of that was your fault.' : tip)}</p>
         <Stats />
+        {ask && <Social ask />}
         <div className="col">
           <Btn kind="btn-big" focus onClick={startRun}><RestartIcon />{t(win ? 'Play again' : 'Try again')}</Btn>
           <Btn kind="btn-soft" onClick={goToMenu}><HomeIcon />{t('Menu')}</Btn>

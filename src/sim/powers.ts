@@ -66,6 +66,14 @@ function stopPower(id: PowerId) {
   show()
 }
 
+/** Ends every power and forgets the gift on the field and the carrots counted towards the next. */
+export function resetPowers() {
+  for (const p of POWERS) if (hasPower(p.id)) stopPower(p.id)
+  G.gift = null
+  G.owed = G.charge = 0
+  game().set({ charge: 0 })
+}
+
 /** Takes the bite instead of the bunny. */
 export function breakShield(): boolean {
   if (!hasPower('shield')) return false

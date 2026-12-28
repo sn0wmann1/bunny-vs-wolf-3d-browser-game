@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { activate } from '../../src/game/cheats'
-import { BREATHER, FURY, WAVES } from '../../src/game/config'
+import { BREATHER, FURY, STAGES, WAVES } from '../../src/game/config'
+import { input } from '../../src/game/input'
 import { profile, useProfile } from '../../src/game/profile'
 import { installProgress } from '../../src/game/progress'
 import { GIFT_EVERY, POWERS } from '../../src/game/powers'
@@ -80,7 +81,7 @@ describe('waves', () => {
       seen.push([foes().length, field.radius])
       clearAll()
       if (i < WAVES.length - 1) {
-        expect([game().phase, foes().length, game().stage]).toEqual(['playing', 0, 3])
+        expect([game().phase, foes().length, game().stage]).toEqual(['playing', 0, 1])
         wait(BREATHER + 0.5)
       }
     }
@@ -88,6 +89,19 @@ describe('waves', () => {
     expect(seen.map((x) => x[0])).toEqual([1, 2, 3])
     expect(seen[2][1]).toBeGreaterThan(seen[1][1])
     expect(game().phase).toBe('victory')
+  })
+  it('starts every wave tiny, without powers or progress towards a gift', () => {
+    for (let i = 0; i < GIFT_EVERY + 2; i++) collect(0, 0, false)
+    for (const p of POWERS) usePower(p.id)
+    clearAll()
+    const s = game()
+    expect([s.stage, s.growth, s.powers, s.charge]).toEqual([1, 0, [], 0])
+    expect([G.gift, G.friends.length, G.owed, G.bunny.targetScale]).toEqual([null, 0, 0, STAGES[1].scale])
+    input.dashBuffer = 0.3
+    wait(0.5)
+    expect(G.bunny.action).not.toBe('dash')
+    for (let i = 0; i < STAGES[2].need; i++) collect(0, 0, false)
+    expect(game().stage).toBe(2)
   })
   it('starts over on the first island', () => {
     clearAll()
@@ -139,6 +153,12 @@ describe('super powers', () => {
     Object.assign(G.bunny, { x: G.gift!.x, z: G.gift!.z })
     wait(0.1)
     expect([G.gift, G.friends.length, game().powers]).toEqual([null, 3, ['friends']])
+  })
+  it('welcomes every run with a gift', () => {
+    wait(1)
+    expect(G.gift).toBeNull()
+    wait(2)
+    expect(G.gift?.id).toBe('friends')
   })
   it('gives no gifts in Chaos Mode', () => {
     game().set({ mode: 'chaos', chaosLevel: 1 })

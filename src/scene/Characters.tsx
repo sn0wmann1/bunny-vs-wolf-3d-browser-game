@@ -129,7 +129,7 @@ export function Characters() {
       const p = Math.min(1, w.t / w.dur)
       c.position.set(at.x, 0.045, at.z)
       c.rotation.y = w.yaw
-      c.scale.set(C.wolfScale, 1, 0.45 + p * 0.55)
+      c.scale.set(C.wolfScale, 1, (0.45 + p * 0.55) * Math.max(0.85, Math.min(1.25, w.leap / 5)))
       ;(c.material as THREE.MeshBasicMaterial).opacity = 0.4 + p * 0.35
     })
   })

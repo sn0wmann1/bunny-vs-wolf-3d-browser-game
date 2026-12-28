@@ -148,6 +148,8 @@ export function installProgress(): () => void {
       if (game().stage >= 3) award('giant')
       checkChallenges()
     }),
+    // The best size of a run, since every wave starts small again.
+    bus.on('stage', ({ stage }) => { if (classic()) useProfile.setState((p) => ({ bestStage: Math.max(p.bestStage, stage) })) }),
     bus.on('dodge', () => { if (fair()) { run.dodges++; capped('dodge', XP.dodge, 'Escape'); checkChallenges() } }),
     bus.on('bonk', () => { if (fair()) { run.bonks++; checkChallenges() } }),
     bus.on('down', () => {
@@ -175,7 +177,7 @@ export function installProgress(): () => void {
       }
       useProfile.setState((p) => ({
         runs: p.runs + 1, wins: p.wins + (won ? 1 : 0),
-        bestStage: Math.max(p.bestStage, s.stage), bestTime: Math.max(p.bestTime, s.time),
+        bestTime: Math.max(p.bestTime, s.time),
       }))
       if (won) {
         if (!run.hurt && s.health === MAX_HEALTH) award('untouchable')

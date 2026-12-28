@@ -11,13 +11,15 @@ import { startRun, step } from '../../src/sim/step'
  * bodies; plain circles stand in for it here, so treat results as a guide to
  * balance rather than a measurement of real players.
  */
-export interface Bot { name: string; /** 0-1, or below 0 to stand still. */ skill: number; /** Never finishes the wolf, only eats. */ farmer?: boolean }
+export interface Bot { name: string; /** 0-1, or below 0 to stand still. */ skill: number; /** Never finishes the wolf, only eats. */ farmer?: boolean; /** Chance of answering a pounce, if not `skill`. */ dodge?: number }
 export const BOTS = {
   idle: { name: 'idle', skill: -1 }, clumsy: { name: 'clumsy', skill: 0.25 }, average: { name: 'average', skill: 0.6 },
   good: { name: 'good', skill: 0.95 }, farmer: { name: 'farmer', skill: 0.95, farmer: true },
+  /** Eats and keeps away, but never reacts to a pounce: plain running must not be safe. */
+  runner: { name: 'runner', skill: 0.6, dodge: 0 },
 } satisfies Record<string, Bot>
 
-export interface Result { won: boolean; wave: number; time: number; carrots: number; bites: number; ended: boolean; stage: number; powers: number; blocked: number; /** When each wave was cleared. */ clears: number[] }
+export interface Result { won: boolean; wave: number; time: number; carrots: number; bites: number; ended: boolean; stage: number; powers: number; blocked: number; /** Pounces, by wave. */ pounces: number[]; /** Bites and broken shields, by wave. */ hits: number[]; /** When each wave was cleared. */ clears: number[] }
 
 const DT = 1 / 60
 const WOLF_R = 0.68
@@ -25,9 +27,12 @@ let bites = 0
 let powers = 0
 let blocked = 0
 let clears: number[] = []
-bus.on('hurt', () => { bites++ })
+let pounces: number[] = []
+let hits: number[] = []
+bus.on('hurt', () => { bites++; hits[game().wave - 1]++ })
+bus.on('lunge', () => { if (G.wolf.state === 'lunge') pounces[game().wave - 1]++ })
 bus.on('power', () => { powers++ })
-bus.on('shieldPop', () => { blocked++ })
+bus.on('shieldPop', () => { blocked++; hits[game().wave - 1]++ })
 bus.on('waveClear', () => { clears.push(game().time) })
 
 export function play(bot: Bot, limit = 400, mode: Mode = 'normal', chaosLevel: ChaosLevel = 1): Result {
@@ -35,6 +40,8 @@ export function play(bot: Bot, limit = 400, mode: Mode = 'normal', chaosLevel: C
   startRun()
   bites = powers = blocked = 0
   clears = []
+  pounces = [0, 0, 0]
+  hits = [0, 0, 0]
   let t = 0
   let dodging: boolean | null = null
   while (game().phase === 'playing' && t < limit) {
@@ -45,10 +52,10 @@ export function play(bot: Bot, limit = 400, mode: Mode = 'normal', chaosLevel: C
     if (G.hitStop <= 0) move()
   }
   const s = game()
-  return { won: s.phase === 'victory', wave: s.wave, time: s.time, carrots: s.carrots, bites, ended: s.phase !== 'playing', stage: s.stage, powers, blocked, clears }
+  return { won: s.phase === 'victory', wave: s.wave, time: s.time, carrots: s.carrots, bites, ended: s.phase !== 'playing', stage: s.stage, powers, blocked, clears, pounces, hits }
 }
 
-function think({ skill, farmer }: Bot, dodging: boolean | null) {
+function think({ skill, farmer, dodge = skill }: Bot, dodging: boolean | null) {
   const b = G.bunny
   const w = G.wolf
   const { stage } = game()
@@ -87,8 +94,13 @@ function think({ skill, farmer }: Bot, dodging: boolean | null) {
   const edge = Math.hypot(b.x, b.z)
   if (edge > field.radius - 1.6 && gap < 6) { x -= (b.x / edge) * 0.8; z -= (b.z / edge) * 0.8 }
   if (w.state === 'windup') {
-    dodging ??= Math.random() < skill
-    if (dodging) { x = Math.cos(w.yaw); z = -Math.sin(w.yaw) }
+    dodging ??= Math.random() < dodge
+    // Away from the arrow, to whichever side of it the bunny already is.
+    if (dodging && w.t > w.dur * 0.6) {
+      const side = Math.sign((b.x - w.x) * Math.cos(w.yaw) - (b.z - w.z) * Math.sin(w.yaw)) || 1
+      x = Math.cos(w.yaw) * side
+      z = -Math.sin(w.yaw) * side
+    }
   } else if (w.state === 'lunge') {
     if (dodging && w.t > 0.02 && gap < 4) {
       if (stage === 2 && b.cdDash <= 0) input.dashBuffer = 0.1

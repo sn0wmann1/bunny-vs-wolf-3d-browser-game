@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { bus } from '../game/bus'
 import { CODES, MAX_LEVEL } from '../game/codes'
 import { STAGES, type Stage } from '../game/config'
-import { cleanNick, levelFor, useProfile, xpAt, XP_STEP, ownedSkins } from '../game/profile'
+import { cleanNick, levelFor, useProfile, stepAt, xpAt, ownedSkins } from '../game/profile'
 import { AWARDS, EGGS, todaysChallenges } from '../game/progress'
 import { HATS, type HatId } from '../game/hats'
 import { SKINS, type Skin } from '../game/skins'
@@ -30,9 +30,9 @@ export function XpBar() {
   const into = xp - xpAt(l)
   return (
     <div className="xp">
-      <b>{t('Level {n}', { n: l })}</b><span>{max ? t('Every code unlocked!') : t('{n} XP to level {m}', { n: XP_STEP - into, m: l + 1 })}</span>
-      <div className="xp-bar" role="progressbar" aria-label={t('Level progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={max ? 100 : Math.round((into / XP_STEP) * 100)}>
-        <div style={{ transform: `scaleX(${max ? 1 : into / XP_STEP})` }} />
+      <b>{t('Level {n}', { n: l })}</b><span>{max ? t('Every code unlocked!') : t('{n} XP to level {m}', { n: stepAt(l) - into, m: l + 1 })}</span>
+      <div className="xp-bar" role="progressbar" aria-label={t('Level progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={max ? 100 : Math.round((into / stepAt(l)) * 100)}>
+        <div style={{ transform: `scaleX(${max ? 1 : into / stepAt(l)})` }} />
       </div>
     </div>
   )

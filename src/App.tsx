@@ -3,6 +3,7 @@ import { installAudio } from './audio/engine'
 import { installCodes } from './game/cheats'
 import { installInput } from './game/input'
 import { installNarrator } from './game/narrator'
+import { installAsk } from './game/social'
 import { installProgress } from './game/progress'
 import { installSecret } from './game/secret'
 import { useGame } from './game/store'
@@ -17,10 +18,11 @@ export function App() {
     const offCodes = installCodes()
     const offInput = installInput()
     const offProgress = installProgress()
+    const offAsk = installAsk()
     const offSecret = installSecret()
     const offNarrator = installNarrator()
     const offAudio = installAudio()
-    return () => { offCodes(); offInput(); offProgress(); offSecret(); offNarrator(); offAudio() }
+    return () => { offCodes(); offInput(); offProgress(); offAsk(); offSecret(); offNarrator(); offAudio() }
   }, [])
   // A new language redraws every word, so the interface starts afresh.
   const lang = useGame((s) => s.lang)

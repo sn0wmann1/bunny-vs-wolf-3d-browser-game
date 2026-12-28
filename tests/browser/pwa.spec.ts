@@ -14,6 +14,8 @@ test('installs, and plays without a connection', async ({ page, context }) => {
 
   await context.setOffline(true)
   await page.goto(SITE)
-  await page.locator('.start .btn-big').click()
+  await expect(page.locator('.start .btn-big')).toHaveText('Play', { timeout: 120_000 })
+  // It pulses for ever, so don't wait for it to hold still.
+  await page.locator('.start .btn-big').click({ force: true })
   await expect(page.locator('.hud:not(.hud-off)')).toBeVisible()
 })

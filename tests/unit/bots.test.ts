@@ -18,7 +18,8 @@ describe('bots on the real rules', () => {
   const clumsy = many(BOTS.clumsy)
   const farmer = many(BOTS.farmer)
   const idle = many(BOTS.idle)
-  const all = [...good, ...average, ...clumsy, ...farmer, ...idle]
+  const runner = many(BOTS.runner)
+  const all = [...good, ...average, ...clumsy, ...farmer, ...idle, ...runner]
 
   it('always finishes: nobody can play forever', () => {
     expect(all.every((r) => r.ended)).toBe(true)
@@ -32,9 +33,23 @@ describe('bots on the real rules', () => {
     expect(reached(average)).toBeGreaterThan(reached(clumsy))
     expect(reached(clumsy)).toBeGreaterThan(reached(idle))
   })
-  it('stays winnable', () => {
-    expect(good.filter((r) => r.won).length).toBeGreaterThanOrEqual(RUNS * 0.9)
-    expect(average.filter((r) => r.won).length).toBeGreaterThanOrEqual(RUNS * 0.55)
+  it('stays winnable, without being a walk in the park', () => {
+    expect(good.filter((r) => r.won).length).toBeGreaterThanOrEqual(RUNS * 0.75)
+    expect(average.filter((r) => r.wave > 1).length).toBeGreaterThanOrEqual(RUNS * 0.5)
+    const wins = average.filter((r) => r.won).length / RUNS
+    expect(wins).toBeGreaterThanOrEqual(0.2)
+    expect(wins).toBeLessThanOrEqual(0.7)
+    expect(median(good.map((r) => r.bites))).toBeGreaterThanOrEqual(2)
+  })
+  it('lands most pounces on a bunny who only runs, alone or in a pack', () => {
+    const landed = (r: typeof runner, waves: number[]) => {
+      const sum = (k: 'hits' | 'pounces') => r.reduce((n, x) => n + waves.reduce((m, w) => m + x[k][w - 1], 0), 0)
+      return sum('hits') / sum('pounces')
+    }
+    expect(landed(runner, [1])).toBeGreaterThan(0.55)
+    expect(landed(runner, [2, 3])).toBeGreaterThan(0.45)
+    // Turning away from the arrow has to be worth it.
+    expect(landed(good, [1, 2, 3])).toBeLessThan(0.35)
   })
   it('keeps a full run short, and hands out powers along the way', () => {
     const wins = good.filter((r) => r.won)

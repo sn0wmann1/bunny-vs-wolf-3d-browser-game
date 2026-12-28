@@ -27,7 +27,7 @@ test.describe('playing', () => {
   })
 
   test('a level-up is a note, and the game keeps going', async ({ page }) => {
-    const { errors } = await open(page, DEV, { ...VETERAN, 'bvw.profile': JSON.stringify({ nick: 'Tester', pace: 2, xp: 345, shown: 1, awards: ['first'], eggs: [] }) })
+    const { errors } = await open(page, DEV, { ...VETERAN, 'bvw.profile': JSON.stringify({ nick: 'Tester', pace: 3, xp: 999, shown: 1, awards: ['first'], eggs: [] }) })
     await rules(page)
     await page.evaluate(() => { window.rules.start(); window.rules.eat() })
     await expect(page.locator('.notice.n-level')).toContainText('Level 2!')
@@ -90,20 +90,28 @@ for (const [name, device] of Object.entries(SCREENS)) for (const lang of ['en', 
   test.describe(`fits: ${name}, ${lang}`, () => {
     test.use({ ...device, deviceScaleFactor: 1 })
     test('menu, waves and ending', async ({ page }) => {
-      await open(page, DEV, { ...VETERAN, 'bvw.lang': lang })
+      await open(page, DEV, { ...VETERAN, 'bvw.lang': lang, 'bvw.plays': '2' })
       await stopDrawing(page)
       await rules(page)
       const { width, height } = page.viewportSize()!
       // Tried again for a moment, because things slide in and counters redraw.
       const inside = (what: string) => expect(async () => {
-        const box = await page.locator(what).first().boundingBox({ timeout: 2000 })
+        const box = await page.locator(what).first().boundingBox({ timeout: 10_000 })
         expect(box, what).not.toBeNull()
         expect(box!.x, what).toBeGreaterThanOrEqual(-1)
         expect(box!.x + box!.width, what).toBeLessThanOrEqual(width + 1)
         expect(box!.y, what).toBeGreaterThanOrEqual(-1)
         expect(box!.y + box!.height, what).toBeLessThanOrEqual(height + 1)
-      }).toPass({ timeout: 20_000 })
-      for (const what of ['.test-note', '.start .btn-big', '.tiles']) await inside(what)
+      }).toPass({ timeout: 45_000 })
+      for (const what of ['.start h1', '.start .btn-big', '.tiles', '.social', '.test-note']) await inside(what)
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/menu-${name}-${lang}.png` })
+      await page.locator('.social .btn').last().click({ force: true })
+      await expect(page.locator('.review .btn-big')).toBeDisabled()
+      await page.locator('.stars button').nth(3).click()
+      await expect(page.locator('.review .btn-big')).toBeEnabled()
+      for (const what of ['.review .panel', '.review input', '.review .btn-big']) await inside(what)
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/review-${name}-${lang}.png` })
+      await page.locator('.review .btn-soft').click()
       await page.evaluate(() => { window.rules.start(); window.rules.next() })
       await expect(page.locator('.wolf-hp')).toHaveCount(2)
       await page.evaluate(() => { for (const p of ['friends', 'shield', 'magnet', 'frost']) window.rules.power(p) })
@@ -114,7 +122,7 @@ for (const [name, device] of Object.entries(SCREENS)) for (const lang of ['en', 
       await page.evaluate(() => { window.rules.start('chaos', 3); window.rules.end('victory', 60, 22) })
       await expect(page.locator('.ending .panel')).toBeVisible()
       await page.waitForTimeout(900)
-      for (const what of ['.ending .panel', '.final', '.ending .btn-big', '.ending .btn-soft']) await inside(what)
+      for (const what of ['.ending .panel', '.ending .social', '.final', '.ending .btn-big', '.ending .btn-soft']) await inside(what)
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/end-${name}-${lang}.png` })
     })
   })

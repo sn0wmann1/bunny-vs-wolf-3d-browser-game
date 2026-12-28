@@ -23,6 +23,8 @@ export function newWolf(x: number, z: number, hp = WOLF.hp) {
     /** Time spent chasing around scenery; too long and the wolf vaults it. */
     blocked: 0,
     dirX: 0, dirZ: 1, hp, maxHp: hp, minDist: 9, didHit: false,
+    /** This pounce: how well it reads the bunny's run, 0-1, and how far it will carry. */
+    aim: 1, leap: 4,
     ghost: false, teleport: true, spin: 0, flop: 0, gait: 0, hitT: 9, growlT: 2.5,
   }
 }

@@ -25,7 +25,8 @@ The controls on screen switch automatically with whichever input was used last.
 
 ## Waves and gifts
 
-Normal Mode has three waves, with one, two and then three wolves. The island grows before each new wave. Every six
+Normal Mode has three waves, with one, two and then three wolves. The island grows before each new wave, and the
+bunny starts it tiny again, without dash, kick, slam or super powers. Every six
 carrots, and at the start of each wave, a gift bubble appears: bunny friends, a shield, a carrot magnet or a deep freeze.
 
 - Waves are data in `src/game/config.ts`, their rules in `src/sim/waves.ts`. New scenery is `OUTER` in `src/game/layout.ts`.
@@ -45,6 +46,8 @@ Use a code by typing its name, tapping its card, or with the on-screen letters.
 - English, Kurdish Sorani and Kurdish Badini. Wrap new text in `t()` from `src/game/lang.ts` and add both
   dialects to `src/game/ku.ts`; anything missing falls back to English. Pick a language in the introduction
   or the settings.
+- Share and review buttons are in the menu, and after a few finished runs an ending asks once. The game's address and
+  where reviews go are in `src/game/social.ts`. Reviews open as a public GitHub post that the player sends.
 - The first Play opens a short introduction (`src/ui/Intro.tsx`): story, nickname and fur, then the
   controls. It shows once per browser (`bvw.intro`).
 

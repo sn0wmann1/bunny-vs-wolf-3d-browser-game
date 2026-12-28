@@ -1,10 +1,11 @@
 import { bus } from '../game/bus'
-import { BREATHER, CARROTS_PER_WAVE, FURY, MAX_HEALTH, STAGES, WAVES } from '../game/config'
+import { BREATHER, CARROTS_PER_WAVE, FURY, MAX_HEALTH, WAVES, WAVE_HEARTS } from '../game/config'
 import { t } from '../game/lang'
 import { field, isFree, setField } from '../game/layout'
 import { game } from '../game/store'
 import { damp, smooth } from '../lib/math'
-import { dropGift } from './powers'
+import { growTo } from './combat'
+import { dropGift, resetPowers } from './powers'
 import { G, foes, newWolf } from './state'
 
 /** Chaos Mode keeps its single wolf and its small island. */
@@ -26,13 +27,13 @@ export function clearWave() {
   G.breather = BREATHER
   G.bossTime = G.bossHeals = 0
   setField(wave)
-  const health = Math.min(MAX_HEALTH, s.health + 1)
-  if (health > s.health) bus.emit('float', { x: G.bunny.x, y: 2.8, z: G.bunny.z, text: t('+1 heart'), kind: 'heal' })
-  // All that slamming is hungry work: back to Giant, with a reason to eat again.
-  const growth = STAGES[3].need
-  s.set({ wave, health, growth, stage: 3 })
-  G.bunny.targetScale = STAGES[3].scale
-  shout(t('Wave {n} clear!', { n }), t('The island is growing. Eat up again!'))
+  const health = Math.min(MAX_HEALTH, s.health + WAVE_HEARTS)
+  if (health > s.health) bus.emit('float', { x: G.bunny.x, y: 2.8, z: G.bunny.z, text: t(health > s.health + 1 ? '+2 hearts' : '+1 heart'), kind: 'heal' })
+  s.set({ wave, health })
+  // Every wave starts from scratch: tiny, without dash, kick, slam or super powers.
+  growTo(0)
+  resetPowers()
+  shout(t('Wave {n} clear!', { n }), t('Bigger island, tiny bunny. Eat up again!'))
   for (let i = 0; i < CARROTS_PER_WAVE; i++) G.spawnQueue.push(1.5 + i * 0.4)
   bus.emit('waveClear', { n })
   bus.emit('quake', { up: 3 })
@@ -65,6 +66,8 @@ function arrive() {
 }
 
 export function updateWaves(dt: number) {
+  // The first wave has a present too, once the howling is over.
+  if (G.gifts === 0 && hasWaves() && G.time > 2.5) dropGift()
   if (G.breather > 0 && (G.breather -= dt) <= 0) { G.breather = 0; arrive() }
 }
 

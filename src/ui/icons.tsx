@@ -54,5 +54,6 @@ export const KickIcon = (p: P) => <S {...p} {...line}><path d="M16 4l2 7 7-3-4 6
 export const SlamIcon = (p: P) => <S {...p} {...line}><path d="M16 3v14M10 12l6 6 6-6M3 26h26M7 21l-3-3M25 21l3-3" /></S>
 export const actionIcon = { Hop: HopIcon, Kick: KickIcon, Slam: SlamIcon } as Record<string, (p: P) => ReactNode>
 export const InstallIcon = (p: P) => <S {...p} {...line}><path d="M16 4v14M10 13l6 6 6-6M6 21v6h20v-6" /></S>
+export const StarIcon = (p: P) => <S {...p} {...line} strokeWidth={2.4}><path d="M16 3.500l3.800 8 8.700 1.100-6.400 6 1.700 8.700L16 23l-7.800 4.300 1.700-8.700-6.400-6 8.700-1.100z" /></S>
 /** Matches the Share button in iOS Safari. */
 export const ShareIcon = (p: P) => <S {...p} {...line} strokeWidth={2.4}><path d="M16 20V4M11 8l5-5 5 5M11 13H7v15h18V13h-4" /></S>

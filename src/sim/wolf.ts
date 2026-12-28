@@ -1,6 +1,6 @@
 import { bus } from '../game/bus'
 import type { CodeId } from '../game/codes'
-import { STAGES, WOLF } from '../game/config'
+import { STAGES, WAVES, WOLF } from '../game/config'
 import { field, isFree } from '../game/layout'
 import { game } from '../game/store'
 import { damp, turnToward, wrapAngle } from '../lib/math'
@@ -106,21 +106,24 @@ function think(dt: number) {
     case 'chase': {
       updateSprint(dt, dist)
       // Lead the target a little so running in a straight line is not free.
-      const lead = Math.min(0.55, dist * 0.06)
-      // From a distance a pack fans out, so it closes in from several sides.
+      // In a pack, one gives chase and the others cut it off.
       const pack = foes()
+      const lead = pack.indexOf(w) > 0 ? Math.min(1.3, dist * 0.15) : Math.min(0.55, dist * 0.06)
+      // From a distance a pack fans out, so it closes in from several sides.
       const fan = pack.length > 1 && dist > 4 ? (pack.indexOf(w) - (pack.length - 1) / 2) * 0.7 : 0
       const gx = dx + b.vx * lead - dz * fan
       const gz = dz + b.vz * lead + dx * fan
       if (tryVault(dt, dx, dz, dist)) break
-      run(gx, gz, def.wolfSpeed * fury() * (w.sprint > 0 ? 1.28 : 1), dist, dt)
+      run(gx, gz, def.wolfSpeed * fury() * (w.sprint > 0 ? 1.32 : 1), dist, dt)
       const reach = b.radius + wolfRadius() + WOLF.attackReach
       const aligned = Math.abs(wrapAngle(toBunny - w.yaw)) < 0.6
       if (dist < reach && aligned && w.attackCd <= 0 && b.invuln <= 0.15) {
         // One pounce at a time, so there is always a way out.
-        for (const o of pack) if (o !== w) o.attackCd = Math.max(o.attackCd, def.wolfWindup + 0.95)
-        w.windupTime = def.wolfWindup
-        setWolf('windup', def.wolfWindup)
+        for (const o of pack) if (o !== w) o.attackCd = Math.max(o.attackCd, def.wolfWindup + WOLF.lungeTime + WOLF.packGap)
+        const worst = WAVES[game().wave - 1].aim
+        w.windupTime = def.wolfWindup / Math.sqrt(fury())
+        w.aim = worst + Math.random() * (1 - worst)
+        setWolf('windup', w.windupTime)
         bus.emit('windup', {})
       }
       growlSometimes(dt, dist)
@@ -139,19 +142,30 @@ function think(dt: number) {
       break
     }
 
-    case 'windup':
-      brake(dt)
-      // Tracks early, then commits: that last moment is the player's cue to dodge.
-      if (w.t < w.dur * 0.65) face(toBunny, 9, dt)
+    case 'windup': {
+      // Stalks on while it crouches, or simply running on would always be safe.
+      const creep = def.wolfSpeed * WAVES[game().wave - 1].creep
+      w.speed = damp(w.speed, creep, 9, dt)
+      w.vx = dirX(w.yaw) * w.speed
+      w.vz = dirZ(w.yaw) * w.speed
+      // Aims where the bunny is heading, then commits: that last moment is the player's cue to turn.
+      if (w.t < w.dur * 0.7) {
+        const wait = (w.dur - w.t + dist / def.wolfLunge) * w.aim
+        const ax = dx + (seen === b ? b.vx * wait : 0)
+        const az = dz + (seen === b ? b.vz * wait : 0)
+        face(Math.atan2(ax, az), 11, dt)
+        w.leap = Math.hypot(ax, az) + 0.8
+      }
       if (w.t >= w.dur) {
         w.dirX = dirX(w.yaw)
         w.dirZ = dirZ(w.yaw)
         w.minDist = dist
         w.didHit = false
-        setWolf('lunge', stage === 4 ? WOLF.lungeTime + 0.12 : WOLF.lungeTime)
+        setWolf('lunge', Math.max(WOLF.lungeTime + (stage === 4 ? 0.12 : 0), Math.min(WAVES[game().wave - 1].leap, w.leap / def.wolfLunge)))
         bus.emit('lunge', {})
       }
       break
+    }
 
     case 'lunge': {
       w.speed = def.wolfLunge
@@ -164,7 +178,7 @@ function think(dt: number) {
         const bitten = hurtBunny()
         if (game().phase !== 'playing') return
         w.attackCd = 1.6
-        if (bitten) setWolf('gloat', 1.05)
+        if (bitten) setWolf('gloat', 1.4)
         else { w.kx = -w.dirX * 9; w.kz = -w.dirZ * 9; w.hitT = 0; setWolf('stunned', 1.5) }
         break
       }
@@ -181,8 +195,8 @@ function think(dt: number) {
       }
       if (w.t >= w.dur) {
         if (w.minDist < b.radius + wolfRadius() + 1.3) { shout(b.x, b.z, 'DODGE', 'dodge', 1.8); bus.emit('dodge', {}) }
-        w.attackCd = 1.1
-        setWolf('recover', WOLF.recover)
+        w.attackCd = WAVES[game().wave - 1].rest
+        setWolf('recover', WOLF.recover / fury())
       }
       break
     }

@@ -8,7 +8,7 @@ import { read, save } from './store'
 export interface Profile {
   nick: string
   xp: number
-  /** 2 once `xp` counts evenly spaced levels; see `evenXp`. */
+  /** Which spacing of levels `xp` counts in; see `paceXp`. */
   pace: number
   /** Highest level already announced, so each appears exactly once. */
   shown: number
@@ -33,26 +33,34 @@ export interface Profile {
   annoyed: number
 }
 
-/** XP needed for every level. All twenty still take 6,650 XP in total, but the first ones no longer fly by. */
-export const XP_STEP = 350
+export const PACE = 3
+/** XP from level `l` to the next: two good runs at first, many more later on. */
+export const stepAt = (l: number) => 1000 + 200 * (l - 1)
+/** How long levels were in earlier versions, by pace. */
+const OLD_STEPS: Record<number, (l: number) => number> = { 1: (l) => 80 + 30 * (l - 1), 2: () => 350 }
 /** Total XP at which level `l` starts. */
-export const xpAt = (l: number) => XP_STEP * (l - 1)
+export function xpAt(l: number) {
+  let sum = 0
+  for (let i = 1; i < l; i++) sum += stepAt(i)
+  return sum
+}
 export function levelFor(xp: number) {
   let l = 1
   while (l < MAX_LEVEL && xp >= xpAt(l + 1)) l++
   return l
 }
 
-/** XP saved when early levels were cheaper, moved to the same spot in the same level. Never lowers it. */
-export function evenXp(old: number) {
+/** XP saved when levels were cheaper, moved to the same spot in the same level. Never lowers it. */
+export function paceXp(old: number, pace: number) {
+  const before = OLD_STEPS[pace] ?? OLD_STEPS[1]
   let l = 1
   let start = 0
   for (; l < MAX_LEVEL; l++) {
-    const step = 80 + 30 * (l - 1)
-    if (old < start + step) return xpAt(l) + Math.floor(((old - start) / step) * XP_STEP)
+    const step = before(l)
+    if (old < start + step) return xpAt(l) + Math.floor(((old - start) / step) * stepAt(l))
     start += step
   }
-  return old
+  return xpAt(MAX_LEVEL) + old - start
 }
 
 /** Local calendar day, so "today" matches the player's clock. */
@@ -65,7 +73,7 @@ function load(): Profile {
   try { p = JSON.parse(read('bvw.profile') ?? '{}') ?? {} } catch { /* start fresh if the save is damaged */ }
   const num = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : d)
   const list = <T extends string>(v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((x): x is T => typeof x === 'string'))] : [])
-  const xp = p.pace === 2 ? num(p.xp) : evenXp(num(p.xp))
+  const xp = p.pace === PACE ? num(p.xp) : paceXp(num(p.xp), p.pace ?? 1)
   /** A saved skin counts only while it is really earned. */
   const skin = (who: 'bunny' | 'wolf', id: unknown) => {
     const s = skinOf(who, String(id))
@@ -73,7 +81,7 @@ function load(): Profile {
   }
   return {
     nick: (typeof p.nick === 'string' && cleanNick(p.nick).trim()) || `Bunny ${1000 + Math.floor(Math.random() * 9000)}`,
-    xp, pace: 2, shown: Math.min(num(p.shown, 1) || 1, levelFor(xp)),
+    xp, pace: PACE, shown: Math.min(num(p.shown, 1) || 1, levelFor(xp)),
     carrots: num(p.carrots), wins: num(p.wins), runs: num(p.runs),
     bestStage: num(p.bestStage, 1) || 1, bestTime: num(p.bestTime),
     eggs: list(p.eggs), awards: list(p.awards), used: list<CodeId>(p.used),
