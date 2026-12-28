@@ -1,6 +1,6 @@
 # Season 2 scores and cheating
 
-**Status: scores are switched off altogether.** The game is a test version: it keeps no scores, shows no leaderboard and
+**Status: scores are switched off altogether.** The game is a test version: it keeps no scores, shows no online leaderboard and
 contacts no server. These notes, written for Season 2, are for whoever brings leaderboards back.
 
 ## Why they are off

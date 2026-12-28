@@ -4,7 +4,7 @@
 
 A 2.5D tabletop survival arcade game. Eat carrots, grow from Tiny Bunny to Bunny Boss, flatten the wolves.
 
-**This is a test version.** Scores and leaderboards are switched off.
+**This is a test version.** There are no scores or online leaderboards. Best runs stay on the player's device.
 
 ```bash
 npm install
@@ -64,9 +64,10 @@ and a narrator who is not on your side. Three difficulties change the pace. It k
   It starts switched on for people whose device asks for reduced motion.
 - Events, difficulties and narrator lines are data in `src/game/chaosData.ts`; the rules are in `src/sim/chaos.ts`.
 
-## Scores
+## Best runs and scores
 
-There are none for now. Scores saved by older versions are deleted from the browser when this version starts, and the game
+There are no scores or online leaderboards for now. The five best runs of each mode are kept in the browser only (`src/game/best.ts`): wins
+first, then the fastest; without a win, whoever got further. Runs helped by cheat codes don't count. Scores saved by older versions are deleted from the browser when this version starts, and the game
 contacts no server. Notes for bringing leaderboards back safely are in [docs/anti-cheat.md](docs/anti-cheat.md). The SQL of
 the old board stays in `supabase/migrations`.
 

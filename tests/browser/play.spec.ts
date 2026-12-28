@@ -61,13 +61,13 @@ test.describe('playing', () => {
   })
 })
 
-test.describe('no scores', () => {
+test.describe('best runs', () => {
   test.use(small)
   const OLD = { ...VETERAN, 'bvw.best': '17140', 'bvw.runs': '[{"id":"old"}]', 'bvw.unsent': '[{"p_run":"x"}]', 'bvw.s2.best': '14800', 'bvw.s2.runs': '[{"id":"new"}]' }
 
-  test('old scores are deleted, and a win neither shows nor sends one', async ({ page }) => {
+  test('old scores are deleted, and a win is kept on this device only', async ({ page }) => {
     const { calls, errors } = await open(page, SITE, OLD)
-    await expect(page.locator('.test-note')).toHaveText('Test version: no scores')
+    await expect(page.locator('.test-note')).toHaveText('Test version')
     await expect(page.locator('.test-note')).toBeVisible()
     const left = await page.evaluate((keys) => keys.filter((k) => localStorage.getItem(k) !== null), Object.keys(OLD).filter((k) => !(k in VETERAN)))
     expect(left).toEqual([])
@@ -76,7 +76,19 @@ test.describe('no scores', () => {
     await rules(page)
     await page.evaluate(() => { window.rules.start(); window.rules.end('victory', 60, 22) })
     await expect(page.locator('.ending .panel')).toBeVisible()
+    await expect(page.locator('.record')).toHaveText('New best run!')
     await expect(page.locator('.ending .panel')).not.toContainText(/score/i)
+    await page.evaluate(() => { window.rules.start(); window.rules.end('gameover', 90, 5) })
+    await expect(page.locator('.ending.lose .panel')).toBeVisible()
+    await expect(page.locator('.record')).toHaveCount(0)
+    // Still there after closing and opening the game.
+    await page.reload()
+    await expect(page.locator('.start .btn-big')).toBeVisible({ timeout: 60_000 })
+    await page.locator('.tiles button').first().click({ force: true })
+    await expect(page.locator('.ranks li')).toHaveCount(2)
+    await expect(page.locator('.ranks li').first()).toContainText('Bunny wins!')
+    await expect(page.locator('.ranks li').first()).toContainText('1:00')
+    await expect(page.locator('.ranks li').last()).toContainText('Wave 1 of 3')
     await page.waitForTimeout(1000)
     expect(calls).toEqual([])
     expect(errors).toEqual([])
@@ -112,6 +124,16 @@ for (const [name, device] of Object.entries(SCREENS)) for (const lang of ['en', 
       for (const what of ['.review .panel', '.review input', '.review .btn-big']) await inside(what)
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/review-${name}-${lang}.png` })
       await page.locator('.review .btn-soft').click()
+      await page.evaluate(() => {
+        const run = { won: true, wave: 3, level: 3, time: 754, carrots: 128, at: 1798467962218 }
+        localStorage.setItem('bvw.top', JSON.stringify({ normal: [run, { ...run, won: false }], chaos: [{ ...run, time: 755 }] }))
+        window.rules.page('best')
+      })
+      await expect(page.locator('.ranks li')).toHaveCount(3)
+      for (const what of ['.book', '.book nav button:last-child', '.ranks li', '.ranks strong']) await inside(what)
+      expect(await page.locator('.book, .ranks li, .book nav button').evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className + e.textContent))).toEqual([])
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/best-${name}-${lang}.png` })
+      await page.evaluate(() => { localStorage.removeItem('bvw.top'); window.rules.page(null) })
       await page.evaluate(() => { window.rules.start(); window.rules.next() })
       await expect(page.locator('.wolf-hp')).toHaveCount(2)
       await page.evaluate(() => { for (const p of ['friends', 'shield', 'magnet', 'frost']) window.rules.power(p) })

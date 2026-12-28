@@ -9,11 +9,13 @@ import { HATS, type HatId } from '../game/hats'
 import { SKINS, type Skin } from '../game/skins'
 import { game, useGame, type Page } from '../game/store'
 import { SettingsPage } from './Settings'
+import { BestPage, clock } from './BestPage'
 import { CodesPage } from './CodesPage'
 import { BunnyIcon } from './icons'
 import { MEDALS, TABS } from './emblems'
 
 export const PAGES: { id: Page; label: string; title: string }[] = [
+  { id: 'best', label: 'Best', title: 'Best runs' },
   { id: 'codes', label: 'Codes', title: 'Cheat codes' },
   { id: 'awards', label: 'Awards', title: 'Achievements' },
   { id: 'secrets', label: 'Secrets', title: 'Secrets' },
@@ -21,7 +23,6 @@ export const PAGES: { id: Page; label: string; title: string }[] = [
   { id: 'settings', label: 'Settings', title: 'Settings' },
 ]
 export const openPage = (page: Page | null) => { bus.emit('ui', {}); game().set({ page }) }
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 export function XpBar() {
   const xp = useProfile((p) => p.xp)
@@ -166,7 +167,7 @@ function ProfilePage() {
   )
 }
 
-const VIEW = { codes: CodesPage, awards: Awards, secrets: Secrets, profile: ProfilePage, settings: SettingsPage }
+const VIEW = { best: BestPage, codes: CodesPage, awards: Awards, secrets: Secrets, profile: ProfilePage, settings: SettingsPage }
 
 /** The secret bunny handbook: one book, many chapters. */
 export function Handbook({ page }: { page: Page }) {

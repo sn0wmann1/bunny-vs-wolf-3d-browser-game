@@ -26,7 +26,7 @@ interface Rules {
   next(): void
   power(id: string): void
   eat(): void
-  page(id: string): void
+  page(id: string | null): void
   state(): { phase: string; wave: number; wolves: number; radius: number }
 }
 declare global { interface Window { rules: Rules } }

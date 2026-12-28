@@ -1,3 +1,5 @@
+import { lastRank } from '../game/best'
+import { clock } from './BestPage'
 import { t } from '../game/lang'
 import { Rich } from './Rich'
 import { useEffect, useRef, useState } from 'react'
@@ -86,7 +88,7 @@ function Start() {
         <Social />
         <p className="best">
           {seenIntro() && <button type="button" onClick={() => openPage('profile')}>{t('Hi, {name}!', { name: nick })}</button>}
-          <span className="test-note">{t('Test version: no scores')}</span>
+          <span className="test-note">{t('Test version')}</span>
         </p>
       </div>
     </div>
@@ -158,13 +160,13 @@ const togglePauseQuiet = () => togglePause()
 function Stats() {
   const s = useGame()
   const next = nextUnlock()
-  const clock = `${Math.floor(s.time / 60)}:${String(s.time % 60).padStart(2, '0')}`
+  const time = clock(s.time)
   return (
     <>
-      <div className="final"><b>{s.mode === 'chaos' ? clock : t('Wave {n} of {m}', { n: s.wave, m: WAVES.length })}</b>{s.assisted && <span>{t('Assisted run: no XP')}</span>}</div>
+      <div className="final"><b>{s.mode === 'chaos' ? time : t('Wave {n} of {m}', { n: s.wave, m: WAVES.length })}</b>{s.assisted && <span>{t('Assisted run: no XP')}</span>}{lastRank() === 1 && <span className="record">{t('New best run!')}</span>}</div>
       <dl>
         <div><dt>{t('Carrots')}</dt><dd>{s.carrots}</dd></div>
-        <div><dt>{t('Time')}</dt><dd>{clock}</dd></div>
+        <div><dt>{t('Time')}</dt><dd>{time}</dd></div>
         <div><dt>{t('Size')}</dt><dd>{t(STAGES[s.stage].name.replace(' Bunny', '').replace('Bunny ', ''))}</dd></div>
       </dl>
       {!s.assisted && <div className="earned"><XpBar /><small>{t('+{n} XP this run', { n: runXp() })}{next && `. ${t('Next code: {code}', { code: next.id })}`}</small></div>}

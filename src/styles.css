@@ -735,3 +735,14 @@ dd { margin: 0; font: 22px/1.2 var(--display); }
 .social.ask .btn { font-size: 14px; padding: 4px 9px; gap: 5px; min-height: 42px; white-space: nowrap; }
 .social.ask svg { width: 16px; }
 @media (max-width: 340px) { .social .btn, .social.ask .btn { font-size: 13px; padding-inline: 6px; } .social.ask { gap: 6px; margin-inline: -14px; } }
+.ranks { list-style: none; margin: 0; padding: 0; }
+.ranks li { display: flex; align-items: center; gap: 12px; padding: 7px 12px; margin-bottom: 6px; border-radius: 12px; border: 2.5px solid var(--ink); background: #fffaf0; }
+.ranks li > div { flex: 1; min-width: 0; }
+.ranks b, .ranks small { display: block; }
+.ranks strong { font: 22px/1 var(--display); min-width: 50px; text-align: end; }
+.ate { display: flex; align-items: center; gap: 4px; font-weight: 600; } .ate svg { width: 20px; }
+.rank { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 16px/1 var(--display); background: var(--paper-2); border: 2px solid var(--ink); flex: none; }
+.top1 .rank { background: #ffd23f; } .top2 .rank { background: #dfe6f0; } .top3 .rank { background: #e8a36a; }
+.ranks .mine { background: #ffe9b8; }
+.final .record { display: block; color: var(--carrot-deep, #a3420a); }
+@media (max-width: 400px) { .ranks li { gap: 7px; padding: 7px 8px; } .ranks b { font-size: 15px; } .ranks strong { font-size: 19px; min-width: 42px; } .rank { width: 26px; height: 26px; font-size: 14px; } .ate { gap: 2px; font-size: 14px; } .ate svg { width: 16px; } }

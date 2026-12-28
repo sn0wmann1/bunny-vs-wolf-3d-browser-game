@@ -7,7 +7,7 @@ import type { PowerId } from './powers'
 export type Lang = 'en' | 'ckb' | 'bad'
 export type Phase = 'menu' | 'tutorial' | 'playing' | 'paused' | 'gameover' | 'victory'
 export type InputMode = 'keyboard' | 'touch'
-export type Page = 'codes' | 'awards' | 'secrets' | 'profile' | 'settings'
+export type Page = 'best' | 'codes' | 'awards' | 'secrets' | 'profile' | 'settings'
 export type Mode = 'normal' | 'chaos'
 export type Quality = 'high' | 'medium' | 'low'
 
@@ -77,8 +77,8 @@ const forced = new URLSearchParams(location.search).get('quality') as Quality | 
 export const qualityLocked = forced === 'high' || forced === 'medium' || forced === 'low'
 
 /**
- * Scores are switched off in this test version, and the ones earlier versions
- * saved on this device are deleted. Levels, awards, skins and settings stay.
+ * There are no scores in this test version, and the ones earlier versions saved
+ * on this device are deleted. Best runs (best.ts), levels, awards and skins stay.
  */
 const OLD_SCORES = ['bvw.best', 'bvw.chaosBest', 'bvw.runs', 'bvw.unsent', 'bvw.s2.best', 'bvw.s2.chaosBest', 'bvw.s2.runs']
 try { OLD_SCORES.forEach((k) => localStorage.removeItem(k)) } catch { /* storage may be blocked */ }
