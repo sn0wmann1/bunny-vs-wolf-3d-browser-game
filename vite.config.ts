@@ -11,7 +11,8 @@ function serviceWorker(): Plugin {
     enforce: 'post',
     generateBundle(_, bundle) {
       const template = readFileSync('src/pwa/sw.js', 'utf8')
-      const statics = readdirSync('public')
+      // Only other sites show the share picture, so players need not download it.
+      const statics = readdirSync('public').filter((f) => f !== 'share.jpg')
       const files = ['./', ...Object.keys(bundle).filter((f) => f !== 'index.html'), ...statics]
       const hash = createHash('sha256').update(template).update(files.join())
       hash.update(readFileSync('index.html'))
