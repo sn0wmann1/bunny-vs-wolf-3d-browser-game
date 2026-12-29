@@ -1,7 +1,8 @@
 import { expect, type Page } from '@playwright/test'
 
-export const DEV = 'http://127.0.0.1:5183/?quality=low'
-export const SITE = 'http://127.0.0.1:4183/?quality=low'
+export const DEV = 'http://127.0.0.1:5183/play.html?quality=low'
+export const HOME = 'http://127.0.0.1:4183/'
+export const SITE = 'http://127.0.0.1:4183/play.html?quality=low'
 
 /** Opens the game with saved data, answers for the database and notes every call and error. */
 export async function open(page: Page, url: string, saved: Record<string, string> = {}) {

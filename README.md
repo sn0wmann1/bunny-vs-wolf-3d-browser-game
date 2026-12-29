@@ -114,6 +114,8 @@ The store texts, pictures and form answers are in `store/`. The privacy policy i
 - `src/models`: procedural bunny and wolf rigs and their animation
 - `src/scene`: React Three Fiber world, physics bodies, camera, particles, post effects
 - `src/ui`: HUD, keycaps, touch controls, screens
+- `src/landing`: the website's first page (`index.html`). The game itself is `play.html`, which installed apps open directly.
+  The clay film is `public/film/chase.mp4`
 - `src/pwa`: service worker, install prompt and the Android back button
 - `src/audio`: synthesised sound effects, ambience and music
 - `tests`: rules and bots (`unit`), the real game (`browser`)

@@ -10,7 +10,7 @@
     "test:browser": "playwright test",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "android": "tsc --noEmit && vite build --mode android && cap sync android"
+    "android": "tsc --noEmit && vite build --mode android && node scripts/android.mjs && cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",

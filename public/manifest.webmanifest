@@ -3,7 +3,7 @@
   "name": "Bunny vs Wolf",
   "short_name": "Bunny vs Wolf",
   "description": "A tabletop survival arcade game. Eat carrots, grow huge, flatten the wolf.",
-  "start_url": "./",
+  "start_url": "./play.html",
   "scope": "./",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],

@@ -1,0 +1,27 @@
+@font-face { font-family: 'Lilita One'; src: url('./assets/lilita-one.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Fredoka'; src: url('./assets/fredoka.woff2') format('woff2'); font-weight: 300 700; font-display: swap; }
+
+/* Arabic-script letters only, so codes and numbers keep the main fonts. Fetched when first needed. */
+@font-face { font-family: 'Vazirmatn'; src: url('./assets/vazirmatn-500.woff2') format('woff2'); font-weight: 300 599; font-display: swap; unicode-range: U+0600-06FF, U+200C, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: 'Vazirmatn'; src: url('./assets/vazirmatn-700.woff2') format('woff2'); font-weight: 600 700; font-display: swap; unicode-range: U+0600-06FF, U+200C, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: 'Vazirmatn Black'; src: url('./assets/vazirmatn-900.woff2') format('woff2'); font-display: swap; unicode-range: U+0600-06FF, U+200C, U+FB50-FDFF, U+FE70-FEFF; }
+
+:root {
+  --ink: #4a2c1a;
+  --paper: #fff3dc;
+  --paper-2: #f3dcb6;
+  --edge: #c99a62;
+  --carrot: #ff8a2a;
+  --carrot-deep: #cf5a0c;
+  --leaf: #5cb84a;
+  --leaf-deep: #35792c;
+  --wolf: #7788aa;
+  --red: #f0394a;
+  --display: 'Lilita One', 'Vazirmatn Black', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --body: 'Fredoka', 'Vazirmatn', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --pt: max(14px, env(safe-area-inset-top));
+  --pb: max(16px, env(safe-area-inset-bottom));
+  --pl: max(16px, env(safe-area-inset-left));
+  --pr: max(16px, env(safe-area-inset-right));
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }

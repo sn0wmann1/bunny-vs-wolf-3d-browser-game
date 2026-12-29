@@ -11,11 +11,11 @@ function serviceWorker(): Plugin {
     enforce: 'post',
     generateBundle(_, bundle) {
       const template = readFileSync('src/pwa/sw.js', 'utf8')
-      // Only other sites show the share picture, so players need not download it.
-      const statics = readdirSync('public').filter((f) => f !== 'share.jpg')
+      // Not needed offline: the share picture, and folders, which hold large extras such as the clay film.
+      const statics = readdirSync('public', { withFileTypes: true }).filter((f) => f.isFile() && f.name !== 'share.jpg').map((f) => f.name)
       const files = ['./', ...Object.keys(bundle).filter((f) => f !== 'index.html'), ...statics]
       const hash = createHash('sha256').update(template).update(files.join())
-      hash.update(readFileSync('index.html'))
+      for (const f of ['index.html', 'play.html']) hash.update(readFileSync(f))
       for (const f of statics) hash.update(readFileSync(`public/${f}`))
       this.emitFile({
         type: 'asset',
@@ -33,5 +33,5 @@ export default defineConfig({
   base: './',
   plugins: [react(), serviceWorker()],
   // Rapier inlines its WASM, so one large vendor chunk is expected.
-  build: { target: 'es2022', chunkSizeWarningLimit: 4000 },
+  build: { target: 'es2022', chunkSizeWarningLimit: 4000, rolldownOptions: { input: ['index.html', 'play.html'] } },
 })
