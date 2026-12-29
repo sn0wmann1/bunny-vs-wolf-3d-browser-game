@@ -50,10 +50,10 @@ section { padding: clamp(52px, 8vw, 96px) max(20px, env(safe-area-inset-right), 
 
 /* The bunny grows from step to step, standing on one strip of grass */
 .ladder { display: grid; grid-template-columns: 1fr 1.05fr 1.15fr 1.3fr; margin-top: 30px; }
-.grow { display: grid; grid-template-rows: 190px auto; }
+.grow { display: grid; grid-template-rows: 280px auto; }
 .bun { display: flex; align-items: flex-end; border-bottom: 14px solid var(--leaf); box-shadow: 0 4px 0 var(--leaf-deep); }
-.bun svg { display: block; margin-bottom: -5px; }
-.grow-1 svg:first-child { width: 58px; } .grow-2 .bun svg { width: 92px; } .grow-3 .bun svg { width: 134px; } .grow-4 .bun svg { width: 188px; }
+.bun img { display: block; max-width: 100%; height: auto; margin-bottom: -7px; }
+.grow-1 img { width: 74px; } .grow-2 img { width: 160px; } .grow-3 img { width: 236px; } .grow-4 img { width: 292px; }
 .grow > div:last-child { padding: 24px 18px 0 0; }
 [dir=rtl] .grow > div:last-child { padding: 24px 0 0 18px; }
 .grow h3 { font-size: 24px; }
@@ -87,10 +87,10 @@ footer { gap: 28px; padding: 72px 20px max(36px, env(safe-area-inset-bottom)); }
 
 @media (max-width: 860px) {
   .ladder { grid-template-columns: 1fr; }
-  .grow { grid-template: auto / 132px 1fr; align-items: end; border-bottom: 10px solid var(--leaf); box-shadow: 0 4px 0 var(--leaf-deep); margin-top: 22px; }
+  .grow { grid-template: auto / 150px 1fr; align-items: end; border-bottom: 10px solid var(--leaf); box-shadow: 0 4px 0 var(--leaf-deep); margin-top: 22px; }
   .bun { justify-content: center; border: 0; box-shadow: none; }
-  .bun svg { margin-bottom: -4px; }
-  .grow-1 .bun svg { width: 44px; } .grow-2 .bun svg { width: 68px; } .grow-3 .bun svg { width: 96px; } .grow-4 .bun svg { width: 128px; }
+  .bun img { margin-bottom: -5px; }
+  .grow-1 img { width: 46px; } .grow-2 img { width: 112px; } .grow-3 img { width: 138px; } .grow-4 img { width: 150px; }
   .grow > div:last-child, [dir=rtl] .grow > div:last-child { padding: 0 0 14px; padding-inline-start: 16px; }
   .two, .show { grid-template-columns: 1fr; gap: 40px; }
 }

@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import dash from '../assets/clay-dash.webp'
+import hop from '../assets/clay-hop.webp'
+import kick from '../assets/clay-kick.webp'
 import mad from '../assets/clay-mad.jpg'
 import pair from '../assets/clay-pair.jpg'
 import poster from '../assets/clay-poster.jpg'
+import slam from '../assets/clay-slam.webp'
 import { STAGES } from '../game/config'
 import { rtl, t } from '../game/lang'
 import { GIFT_EVERY } from '../game/powers'
 import { useGame } from '../game/store'
-import { BunnyIcon, DashIcon, HopIcon, KickIcon, PauseIcon, PlayIcon, SlamIcon } from '../ui/icons'
+import { DashIcon, HopIcon, KickIcon, PauseIcon, PlayIcon, SlamIcon } from '../ui/icons'
 import { LangPicker } from '../ui/LangPicker'
 import { Rich } from '../ui/Rich'
 
@@ -33,11 +37,11 @@ function Film() {
   )
 }
 
-function Grow({ stage, icon, move, text }: { stage: 1 | 2 | 3 | 4; icon: ReactNode; move: string; text: string }) {
+function Grow({ stage, pic, icon, move, text }: { stage: 1 | 2 | 3 | 4; pic: string; icon: ReactNode; move: string; text: string }) {
   const { name, need } = STAGES[stage]
   return (
     <li className={`grow grow-${stage}`}>
-      <div className="bun"><BunnyIcon /></div>
+      <div className="bun"><img src={pic} alt="" /></div>
       <div>
         <h3>{t(name)}</h3>
         <p className="need">{need ? t('{n} carrots', { n: need }) : t('You start here')}</p>
@@ -68,10 +72,10 @@ export function Landing() {
           <h2>{t('How to play')}</h2>
           <p className="lead">{t('Every carrot makes you bigger, and every size teaches you a new move.')}</p>
           <ol className="ladder">
-            <Grow stage={1} icon={<HopIcon />} move="Hop" text="Leap over a bite." />
-            <Grow stage={2} icon={<DashIcon />} move="Dash" text="Slip right through the wolf." />
-            <Grow stage={3} icon={<KickIcon />} move="Kick" text="Send the wolf flying." />
-            <Grow stage={4} icon={<SlamIcon />} move="Ground Slam" text="Flatten the wolf." />
+            <Grow stage={1} pic={hop} icon={<HopIcon />} move="Hop" text="Leap over a bite." />
+            <Grow stage={2} pic={dash} icon={<DashIcon />} move="Dash" text="Slip right through the wolf." />
+            <Grow stage={3} pic={kick} icon={<KickIcon />} move="Kick" text="Send the wolf flying." />
+            <Grow stage={4} pic={slam} icon={<SlamIcon />} move="Ground Slam" text="Flatten the wolf." />
           </ol>
         </section>
 
